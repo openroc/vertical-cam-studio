@@ -8,14 +8,19 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="settings-body">
-  <header class="topbar">
+  <!-- 无边框窗口：这一条既是标题栏也是拖拽区，右侧自带窗口控制 -->
+  <header class="topbar settings-topbar">
     <div class="brand">
       <span class="dot"></span>
       <h1>设置</h1>
     </div>
     <div class="topbar-right">
       <span id="saveStatus" class="status-chip">修改后自动保存</span>
-      <button id="btnCloseSettings" class="btn ghost" title="关闭设置（Esc）">关闭</button>
+      <div class="window-controls" role="group" aria-label="窗口控制">
+        <button id="btnSettingsMinimize" class="btn ghost win-btn" title="最小化">－</button>
+        <button id="btnSettingsMaximize" class="btn ghost win-btn" title="最大化">□</button>
+        <button id="btnCloseSettings" class="btn ghost win-btn close" title="关闭设置（Esc）">×</button>
+      </div>
     </div>
   </header>
 
@@ -106,6 +111,24 @@
       <h2>存储位置</h2>
       <p class="hint">配置文件、UI 使用统计都放在应用数据目录：</p>
       <code id="configDir" class="path config-dir">（读取中…）</code>
+    </section>
+
+    <section class="settings-card">
+      <h2>关于</h2>
+      <div class="settings-grid">
+        <label class="field stack">
+          <span>应用版本</span>
+          <code id="appVersion" class="path">（读取中…）</code>
+        </label>
+        <label class="field stack">
+          <span>运行平台</span>
+          <code id="appPlatform" class="path">（读取中…）</code>
+        </label>
+        <label class="field stack">
+          <span>运行时</span>
+          <code id="appRuntime" class="path">（读取中…）</code>
+        </label>
+      </div>
     </section>
   </main>
   <script src="settings.js"></script>

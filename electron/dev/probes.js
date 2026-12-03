@@ -1350,6 +1350,8 @@ async function runSmokeTest() {
             cards: document.querySelectorAll('.settings-card').length,
             configDir: document.querySelector('#configDir') ? document.querySelector('#configDir').textContent : '',
             outputDir: document.querySelector('#outputDir') ? document.querySelector('#outputDir').textContent : '',
+            appVersion: document.querySelector('#appVersion') ? document.querySelector('#appVersion').textContent : '',
+            appPlatform: document.querySelector('#appPlatform') ? document.querySelector('#appPlatform').textContent : '',
             hasPickFolder: !!document.querySelector('#btnPickFolder'),
             rolledBack: input.value === before,
             notBad: input.value !== bad
@@ -1362,40 +1364,63 @@ async function runSmokeTest() {
       }
     })();
     const settingsWindowOk = !!(settingsWindowProbe && settingsWindowProbe.ok
-      && settingsWindowProbe.cards === 6
+      && settingsWindowProbe.cards === 7
       && (settingsWindowProbe.configDir || '').length > 3
       && settingsWindowProbe.configDir !== '（读取中…）' && settingsWindowProbe.configDir !== '（读取失败）'
+      && (settingsWindowProbe.appVersion || '').startsWith('v')
+      && (settingsWindowProbe.appPlatform || '').length > 1
       && settingsWindowProbe.hasPickFolder
       && (settingsWindowProbe.outputDir || '').length > 1
       && settingsWindowProbe.rolledBack && settingsWindowProbe.notBad);
     console.log('[smoke] 设置窗口结果:', JSON.stringify(settingsWindowProbe));
 
-    // 回归探针：输出目录控件已迁走，「打开」按钮移到比例组右侧
+    // 回归探针：输出目录控件已迁走；「导入」「打开」上移到顶栏（设置左侧），
+    // 比例选择框从 DOM 移除，底部按工作台分组
     const outputLayoutProbe = await getMainWindow().webContents.executeJavaScript(`(() => {
-      const aspectGroup = document.querySelector('#aspectSelect')?.closest('.group');
-      const openBtn = document.querySelector('#btnOpenFolder');
-      const saveBtn = document.querySelector('#btnSave');
-      const recaptureBtn = document.querySelector('#btnRecapture');
-      const openInAspect = !!(aspectGroup && openBtn && aspectGroup.contains(openBtn));
+      const topRight = document.querySelector('.cmd-right');
+      const captureGroup = document.querySelector('.cmd-capture');
+      const editGroup = document.querySelector('.cmd-edit');
+      const importLabel = document.querySelector('label[for="fileInput"]');
+      const fileInput = document.getElementById('fileInput');
+      const openBtn = document.getElementById('btnOpenFolder');
+      const keysBtn = document.getElementById('btnKeys');
+      const settingsBtn = document.getElementById('btnSettings');
+      const shotBtn = document.getElementById('btnScreenShot');
+      const captureBtn = document.getElementById('btnShot');
+      const saveBtn = document.getElementById('btnSave');
+      const recaptureBtn = document.getElementById('btnRecapture');
+      const indexIn = (parent, el) => (el && parent) ? Array.prototype.indexOf.call(parent.children, el) : -1;
       const btnH = (el) => el ? Math.round(el.getBoundingClientRect().height) : -1;
-      const ordered = !!(openBtn && saveBtn && recaptureBtn
-        && openBtn.nextElementSibling === saveBtn && saveBtn.nextElementSibling === recaptureBtn);
-      const sameSize = btnH(openBtn) === btnH(saveBtn) && btnH(openBtn) === btnH(recaptureBtn);
       return {
         mainHasPickFolder: !!document.querySelector('#btnPickFolder'),
         mainHasOutputDir: !!document.querySelector('#outputDir'),
-        openInAspect,
-        openIsSelectNextSibling: !!(openBtn && document.querySelector('#aspectSelect')?.nextElementSibling === openBtn),
-        saveRecaptureInAspect: !!(aspectGroup && saveBtn && recaptureBtn
-          && aspectGroup.contains(saveBtn) && aspectGroup.contains(recaptureBtn)),
-        ordered,
-        sameSize,
-        heights: [btnH(openBtn), btnH(saveBtn), btnH(recaptureBtn)]
+        mainHasAppInfo: !!document.querySelector('#appInfo'),
+        hasAspectSelect: !!document.querySelector('#aspectSelect'),
+        importInTopbar: !!(topRight && importLabel && topRight.contains(importLabel)
+          && fileInput && topRight.contains(fileInput)),
+        importNotInBottom: !!(captureGroup && importLabel && !captureGroup.contains(importLabel)),
+        openInTopbar: !!(topRight && openBtn && topRight.contains(openBtn)),
+        openBeforeSettings: indexIn(topRight, openBtn) > -1
+          && indexIn(topRight, openBtn) < indexIn(topRight, settingsBtn),
+        keysAfterSettings: indexIn(topRight, keysBtn) > indexIn(topRight, settingsBtn),
+        captureGroupOk: !!(captureGroup && shotBtn && captureBtn
+          && captureGroup.contains(shotBtn) && captureGroup.contains(captureBtn)),
+        editGroupOk: !!(editGroup && saveBtn && recaptureBtn
+          && editGroup.contains(saveBtn) && editGroup.contains(recaptureBtn)),
+        editOrdered: !!(saveBtn && recaptureBtn && saveBtn.nextElementSibling === recaptureBtn),
+        sameSize: btnH(saveBtn) === btnH(recaptureBtn),
+        aspectState: !!document.getElementById('aspectState'),
+        heights: [btnH(saveBtn), btnH(recaptureBtn)]
       };
     })()`);
     const outputLayoutOk = !outputLayoutProbe.mainHasPickFolder && !outputLayoutProbe.mainHasOutputDir
-      && outputLayoutProbe.openInAspect && outputLayoutProbe.openIsSelectNextSibling
-      && outputLayoutProbe.saveRecaptureInAspect && outputLayoutProbe.ordered && outputLayoutProbe.sameSize;
+      && !outputLayoutProbe.mainHasAppInfo
+      && !outputLayoutProbe.hasAspectSelect && outputLayoutProbe.importInTopbar
+      && outputLayoutProbe.importNotInBottom && outputLayoutProbe.openInTopbar
+      && outputLayoutProbe.openBeforeSettings && outputLayoutProbe.keysAfterSettings
+      && outputLayoutProbe.captureGroupOk && outputLayoutProbe.editGroupOk
+      && outputLayoutProbe.editOrdered && outputLayoutProbe.sameSize
+      && outputLayoutProbe.aspectState;
     console.log('[smoke] 输出目录布局结果:', JSON.stringify(outputLayoutProbe));
 
     // 回归探针：无边框窗口的三个自定义控制按钮存在，最大化/还原可往返

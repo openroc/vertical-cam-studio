@@ -294,6 +294,10 @@ function openSettingsWindow() {
     parent: mainWindow || undefined,
     backgroundColor: '#12141a',
     title: '设置 · 垂直摄像头工作室',
+    // 无边框：与主窗口统一风格，标题栏由设置页自己画（自带拖拽区与窗口控制）
+    frame: false,
+    resizable: true,
+    maximizable: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -403,23 +407,36 @@ async function writeUniqueFile(dir, baseName, ext, buffer) {
 ipcMain.handle('settings:get', () => settings);
 ipcMain.handle('settings:open', () => openSettingsWindow());
 
-/* 自定义标题栏的窗口控制：只能操作主窗口，且只允许这几个固定动作 */
-ipcMain.handle('window:state', () => ({
-  ok: true,
-  maximized: !!(mainWindow && !mainWindow.isDestroyed() && mainWindow.isMaximized())
-}));
-ipcMain.handle('window:minimize', () => {
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
+/* 自定义标题栏的窗口控制：作用对象是"发起这次 IPC 的那个窗口"，
+   这样主窗口与无边框的设置窗口都能用同一套按钮，不会误关别的窗口。 */
+function senderWindow(e) {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  if (win && !win.isDestroyed()) return win;
+  return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+}
+
+ipcMain.handle('window:state', (e) => {
+  const win = senderWindow(e);
+  return {
+    ok: true,
+    maximized: !!(win && win.isMaximized())
+  };
+});
+ipcMain.handle('window:minimize', (e) => {
+  const win = senderWindow(e);
+  if (win) win.minimize();
   return { ok: true };
 });
-ipcMain.handle('window:toggleMaximize', () => {
-  if (!mainWindow || mainWindow.isDestroyed()) return { ok: false, maximized: false };
-  if (mainWindow.isMaximized()) mainWindow.unmaximize();
-  else mainWindow.maximize();
-  return { ok: true, maximized: mainWindow.isMaximized() };
+ipcMain.handle('window:toggleMaximize', (e) => {
+  const win = senderWindow(e);
+  if (!win) return { ok: false, maximized: false };
+  if (win.isMaximized()) win.unmaximize();
+  else win.maximize();
+  return { ok: true, maximized: win.isMaximized() };
 });
-ipcMain.handle('window:close', () => {
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
+ipcMain.handle('window:close', (e) => {
+  const win = senderWindow(e);
+  if (win) win.close();
   return { ok: true };
 });
 
@@ -625,8 +642,13 @@ ipcMain.handle('shell:showItemInFolder', (_e, target) => {
 });
 
 ipcMain.handle('app:info', () => ({
+  name: app.getName(),
   version: app.getVersion(),
   platform: process.platform,
+  arch: process.arch,
+  electron: process.versions.electron,
+  chrome: process.versions.chrome,
+  node: process.versions.node,
   userData: app.getPath('userData'),
   defaultOutputDir: path.join(app.getPath('pictures'), 'VerticalCamStudio')
 }));

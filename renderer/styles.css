@@ -27,16 +27,22 @@ body {
   overflow: hidden;
 }
 
-/* ---------------- 顶栏 ---------------- */
+/* ---------------- 顶栏（信息 + 系统控件，不放高频操作） ---------------- */
 
 .topbar {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 10px 16px;
+  gap: 10px;
+  height: 34px;
+  padding: 0 8px 0 10px;
   background: var(--bg-soft);
   border-bottom: 1px solid var(--bg-line);
+  font-size: 12px;
+  color: var(--muted);
+  user-select: none;
+  white-space: nowrap;
 }
 
 /* 主窗口无系统标题栏：顶栏整体可拖动，交互控件必须排除在外 */
@@ -45,6 +51,38 @@ body:not(.settings-body) .topbar button,
 body:not(.settings-body) .topbar select,
 body:not(.settings-body) .topbar label,
 body:not(.settings-body) .topbar .status-chip { -webkit-app-region: no-drag; }
+
+.topbar .btn {
+  padding: 3px 9px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.topbar select {
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 6px;
+  max-width: 150px;
+}
+.topbar .window-controls { padding-left: 6px; }
+.topbar .win-btn { width: 26px; padding: 3px 0; font-size: 13px; }
+
+/* 设置页同样是 frameless 窗口：这条标题栏自己负责拖拽与窗口控制 */
+.settings-body .settings-topbar {
+  height: auto;
+  padding: 12px 12px 12px 16px;
+  gap: 12px;
+  -webkit-app-region: drag;
+}
+.settings-body .settings-topbar button,
+.settings-body .settings-topbar .status-chip { -webkit-app-region: no-drag; }
+.settings-body .settings-topbar .win-btn { width: 28px; padding: 4px 0; font-size: 13px; }
+/* 状态文字再长也不能把右侧窗口控制挤出窗口 */
+.settings-body .settings-topbar .status-chip {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .window-controls {
   display: flex;
@@ -81,17 +119,8 @@ body:not(.settings-body) .topbar .status-chip { -webkit-app-region: no-drag; }
 
 /* ---------------- 面板内工具区 ---------------- */
 
-.group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.group { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 .group-label { font-size: 12px; color: var(--muted); margin-right: 2px; }
-
-.pane-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px 16px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-.pane-tools .group { min-width: 0; }
 
 /* ---------------- 按钮 / 表单 ---------------- */
 
@@ -163,18 +192,19 @@ input[type="range"] { padding: 0; width: 140px; accent-color: var(--accent); }
   flex: 1;
   display: grid;
   /* 默认拍照态：左主区 + 右侧折叠栏；切到 .editing 后左右互换 */
-  grid-template-columns: minmax(0, 1fr) 72px;
-  gap: 14px;
-  padding: 14px 16px;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  gap: 0;
+  padding: 0;
   min-height: 0;
 }
-.panes.editing { grid-template-columns: 72px minmax(0, 1fr); }
+.panes.editing { grid-template-columns: 40px minmax(0, 1fr); }
 
 .pane {
-  background: var(--bg-soft);
-  border: 1px solid var(--bg-line);
-  border-radius: var(--radius);
-  padding: 12px;
+  position: relative;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -190,7 +220,7 @@ input[type="range"] { padding: 0; width: 140px; accent-color: var(--accent); }
   background: transparent;
 }
 .pane.collapsed {
-  padding: 10px 4px;
+  padding: 0;
   align-items: center;
   overflow: hidden;
 }
@@ -201,19 +231,22 @@ input[type="range"] { padding: 0; width: 140px; accent-color: var(--accent); }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 8px 0;
-  background: transparent;
+  padding: 6px 0;
+  background: var(--bg-soft);
   border: 0;
   box-shadow: none;
-  border-radius: 8px;
+  border-radius: 0;
 }
+/* 折叠栏的分隔线画在朝向主区的那一侧 */
+.panes:not(.editing) #editPane .pane-rail { border-left: 1px solid var(--bg-line); }
+.panes.editing #previewPane .pane-rail { border-right: 1px solid var(--bg-line); }
 .pane-rail .rail-text {
   writing-mode: vertical-rl;
   text-orientation: mixed;
   letter-spacing: 2px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -229,10 +262,10 @@ input[type="range"] { padding: 0; width: 140px; accent-color: var(--accent); }
 .preview-stage {
   position: relative;
   flex: 1;
-  min-height: 220px;
+  min-height: 0;
   background: #0c0e13;
-  border: 1px solid var(--bg-line);
-  border-radius: 8px;
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
   display: flex; align-items: center; justify-content: center;
 }
@@ -254,10 +287,10 @@ input[type="range"] { padding: 0; width: 140px; accent-color: var(--accent); }
 .crop-stage {
   position: relative;
   flex: 1;
-  min-height: 260px;
+  min-height: 0;
   background: #0c0e13;
-  border: 1px solid var(--bg-line);
-  border-radius: 8px;
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
   display: flex; align-items: center; justify-content: center;
 }
@@ -265,9 +298,12 @@ input[type="range"] { padding: 0; width: 140px; accent-color: var(--accent); }
 /* 无 src 时隐藏，避免浏览器显示 alt「待裁剪画面」与占位提示文字重叠 */
 .crop-stage img:not([src]) { display: none; }
 
-/* 交互模式提示：hover 徽标显示操作说明 */
+/* 交互模式提示：hover 徽标显示操作说明；徽标浮在裁剪区右上角，不占布局 */
 .mode-badge {
-  position: relative;
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 12;
   padding: 4px 11px;
   border-radius: 999px;
   font-size: 12px;
@@ -290,7 +326,7 @@ input[type="range"] { padding: 0; width: 140px; accent-color: var(--accent); }
   content: attr(data-tip);
   position: absolute;
   top: calc(100% + 8px);
-  left: 0;
+  right: 0;
   z-index: 20;
   width: max-content;
   max-width: min(340px, 60vw);
@@ -329,19 +365,20 @@ body.panning .crop-stage .cropper-container { cursor: grabbing !important; }
 body.selecting .crop-stage,
 body.selecting .crop-stage .cropper-container { cursor: crosshair !important; }
 
-.crop-tools {
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--bg-line);
-}
-
 .hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 .hint.inline { margin: 0 0 0 8px; }
 .hint code { background: #1c2030; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
 
 /* ---------------- 独立设置窗口 ---------------- */
 
-.settings-body { overflow-y: auto; }
+/* 无边框窗口没有系统标题栏，标题栏必须常驻可见才能拖动窗口：
+   滚动交给内容区，而不是整个 body */
+.settings-body { overflow: hidden; }
+/* 设置窗口右侧不显示滚动条（滚轮照常可滚） */
+.settings-body::-webkit-scrollbar,
+.settings-page::-webkit-scrollbar { width: 0; height: 0; }
+.settings-body,
+.settings-page { scrollbar-width: none; }
 .settings-page {
   flex: 1;
   display: flex;
@@ -349,8 +386,10 @@ body.selecting .crop-stage .cropper-container { cursor: crosshair !important; }
   gap: 14px;
   padding: 16px;
   min-height: 0;
+  overflow-y: auto;
 }
 .settings-card {
+  flex: 0 0 auto;
   background: var(--bg-soft);
   border: 1px solid var(--bg-line);
   border-radius: var(--radius);
@@ -369,17 +408,91 @@ body.selecting .crop-stage .cropper-container { cursor: crosshair !important; }
   gap: 10px 16px;
 }
 
-/* ---------------- 状态栏 / Toast ---------------- */
+/* ---------------- Toast ---------------- */
 
-.statusbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 7px 16px;
+.muted { color: var(--muted); }
+
+/* ---------------- 底部命令栏（只放高频操作按钮） ---------------- */
+
+.commandbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
   background: var(--bg-soft);
   border-top: 1px solid var(--bg-line);
   font-size: 12px;
   color: var(--muted);
+  user-select: none;
+  white-space: nowrap;
 }
-.muted { color: var(--muted); }
+/* 无边框窗口没有系统标题栏：栏本身可拖动，交互控件排除在外 */
+body:not(.settings-body) .commandbar { -webkit-app-region: drag; }
+body:not(.settings-body) .commandbar button,
+body:not(.settings-body) .commandbar select,
+body:not(.settings-body) .commandbar label { -webkit-app-region: no-drag; }
+
+.commandbar .btn {
+  padding: 3px 9px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.commandbar select {
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 6px;
+  max-width: 150px;
+}
+
+/* 底部按钮按工作台分组显隐：
+   实时预览台 = 截屏 / 拍照；裁剪台 = 保存 / 重拍 */
+.cmd-edit { display: none; }
+body[data-mode="edit"] .cmd-capture { display: none; }
+body[data-mode="edit"] .cmd-edit { display: flex; }
+
+/* 比例已下沉为快捷键 1–6，比例状态改在顶栏显示（仅裁剪台可见） */
+#aspectState { display: none; }
+body[data-mode="edit"] #aspectState { display: inline-block; }
+
+.cmd-left, .cmd-mid, .cmd-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cmd-status {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmd-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--bg-line);
+  background: rgba(139, 147, 167, .12);
+  color: var(--muted);
+  font-size: 11px;
+}
+.cmd-group { gap: 5px; }
+.cmd-keys {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  opacity: .8;
+  font-size: 11px;
+  padding-left: 2px;
+}
+.cmd-keys .keys-edit { display: none; }
+body[data-mode="edit"] .cmd-keys .keys-capture { display: none; }
+body[data-mode="edit"] .cmd-keys .keys-edit { display: inline; }
+.cmd-keys-btn { font-weight: 700; padding: 3px 8px !important; }
 
 .toast {
   position: fixed;
@@ -503,3 +616,74 @@ body.selecting .crop-stage .cropper-container { cursor: crosshair !important; }
 .cropper-modal { background-color: rgba(0, 0, 0, .55); }
 .cropper-dashed { border-color: rgba(255, 255, 255, .35); }
 .cropper-handle { background-color: var(--accent); }
+
+/* ---------------- 快捷键面板 ---------------- */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 14, .78);
+  backdrop-filter: blur(2px);
+  animation: sheet-in .14s ease-out;
+}
+.sheet[hidden] { display: none; }
+@keyframes sheet-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.sheet-panel {
+  width: min(920px, 92vw);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 18px 22px 16px;
+  background: var(--bg-soft);
+  border: 1px solid var(--bg-line);
+  border-radius: 14px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .6);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.sheet-head h2 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .5px; }
+.sheet-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px 24px;
+}
+.sheet-cols h3 {
+  font-size: 12px;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: .5px;
+}
+.kbd-table { width: 100%; border-collapse: collapse; }
+.kbd-table td {
+  padding: 4px 8px 4px 0;
+  font-size: 13px;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(38, 43, 56, .7);
+}
+.kbd-table td:first-child { white-space: nowrap; width: 1%; }
+.kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--bg-line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #1c2030;
+  color: #cfe0ff;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.sheet-foot { color: var(--muted); font-size: 12px; margin: 14px 0 0; }

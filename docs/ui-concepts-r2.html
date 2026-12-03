@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>垂直摄像头工作室 · 第二轮 UI 方案（3 套新方向）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f7f5f0; --card:#fff; --line:#e9e3d6; --line-soft:#f0ebe0;
+  --ink:#14171e; --ink-2:#3a4256; --muted:#7c7a72;
+  --accent:#2f6f5e; --accent-soft:rgba(47,111,94,.09);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:'Outfit','Microsoft YaHei','PingFang SC',sans-serif;
+  font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:40px 28px 72px}
+header.top{margin-bottom:34px}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+h1{font-size:32px;line-height:1.25;margin:0 0 10px;font-weight:600;letter-spacing:-.01em}
+.lede{color:var(--ink-2);max-width:660px;margin:0}
+h2{font-size:23px;margin:0 0 6px;font-weight:600}
+.sec-sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+section{margin-top:46px}
+code{font-family:'JetBrains Mono',monospace;font-size:12px;background:#fbf9f5;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+
+/* ---------- mock shell ---------- */
+.mock{
+  border-radius:12px;overflow:hidden;border:1px solid rgba(0,0,0,.16);
+  aspect-ratio:16/10;display:flex;flex-direction:column;
+  font-size:9.5px;line-height:1.35;position:relative;overflow:hidden;
+}
+.mock .bar{display:flex;align-items:center;gap:6px;padding:6px 9px;font-size:9px;flex:0 0 auto}
+.mock .bar .sp{flex:1}
+.mock .body{flex:1;display:flex;min-height:0}
+.mock .stage{position:relative;display:grid;place-items:center;overflow:hidden}
+.mock .subject{width:32%;height:50%;border-radius:5px;opacity:.5}
+.mock .panel{padding:8px;display:flex;flex-direction:column;gap:6px}
+.mock .row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.mock .pill{border-radius:4px;padding:2.5px 6px;font-size:8.5px;white-space:nowrap}
+.mock .foot{padding:4px 9px;font-size:8.5px;display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.mock .tagline{position:absolute;top:6px;left:8px;font-size:8px;padding:2px 6px;border-radius:99px}
+.mock .lbl{font-size:8px;opacity:.55;letter-spacing:.06em;text-transform:uppercase}
+.mock .grid3{position:absolute;inset:0;background:
+  linear-gradient(to right,rgba(255,255,255,.13) 1px,transparent 1px) 0 0/33.33% 100%,
+  linear-gradient(to bottom,rgba(255,255,255,.13) 1px,transparent 1px) 0 0/100% 33.33%;}
+
+/* E — Fluent 2 native */
+.t-e{background:#202020;color:#f3f3f3;font-family:'Segoe UI Variable','Segoe UI',sans-serif}
+.t-e .bar{background:#2c2c2c;padding:7px 10px}
+.t-e .stage{flex:1;background:#1a1a1a}
+.t-e .panel{width:120px;background:#272727;border-left:1px solid #383838}
+.t-e .pill{background:#3a3a3a;color:#f0f0f0}
+.t-e .pill.on{background:#4cc2ff;color:#002b3d;font-weight:600}
+.t-e .sq{width:19px;height:19px;border-radius:6px;display:grid;place-items:center;background:#3a3a3a;color:#f0f0f0;font-size:9px}
+.t-e .sq.on{background:#4cc2ff;color:#002b3d}
+.t-e .foot{background:#2c2c2c;justify-content:flex-start}
+.t-e .cmd{
+  display:flex;gap:3px;padding:2px;border-radius:7px;background:#2f2f2f;
+}
+.t-e .cmd span{padding:2px 7px;border-radius:5px;font-size:8.5px;color:#c9c9c9}
+.t-e .cmd span.on{background:#3f3f3f;color:#fff}
+.t-e .card{
+  background:#2a2a2a;border:1px solid #3d3d3d;border-radius:9px;padding:6px 8px;
+}
+.t-e .shutter{
+  width:36px;height:36px;border-radius:8px;background:#4cc2ff;color:#002b3d;
+  display:grid;place-items:center;font-size:13px;
+}
+
+/* F — Darkroom content-first */
+.t-f{background:#111111;color:#e8e8e8}
+.t-f .bar{background:#161616;border-bottom:1px solid #242424}
+.t-f .stage{flex:1;background:#0a0a0a}
+.t-f .rail{width:26px;background:#161616;border-right:1px solid #242424;display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 0}
+.t-f .sq{width:17px;height:17px;border-radius:4px;display:grid;place-items:center;background:#202020;color:#9a9a9a;font-size:8.5px}
+.t-f .sq.on{background:#e8e8e8;color:#111}
+.t-f .panel{flex:1;background:#151515}
+.t-f .pill{background:#202020;color:#b4b4b4}
+.t-f .pill.on{background:#e8e8e8;color:#111;font-weight:600}
+.t-f .foot{background:#141414;border-top:1px solid #242424}
+.t-f .strip{display:flex;gap:4px;flex:0 0 auto;padding:5px 9px;background:#141414;border-top:1px solid #242424}
+.t-f .thumb{width:22px;height:16px;border-radius:3px;opacity:.45;background:#666}
+.t-f .thumb.on{opacity:1;outline:1.5px solid #e8e8e8}
+.t-f .dot{width:4px;height:4px;border-radius:50%;background:#f5c518;display:inline-block;margin-left:3px;vertical-align:middle}
+.t-f .hist{display:flex;align-items:flex-end;gap:1px;height:22px;padding:0 8px}
+.t-f .hist i{flex:1;background:#555;border-radius:1px 1px 0 0}
+.t-f .split{display:flex;flex:1;min-height:0}
+.t-f .split>div{flex:1;position:relative;display:grid;place-items:center;overflow:hidden}
+.t-f .split>div:first-child{border-right:1px solid #2e2e2e}
+.t-f .splitter{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#666}
+.t-f .splitter::after{
+  content:'◀ ▶';position:absolute;top:50%;left:-11px;font-size:7px;background:#3a3a3a;
+  color:#ddd;border-radius:8px;padding:1px 4px;letter-spacing:1px;
+}
+
+/* G — source/program director */
+.t-g{background:#14161b;color:#dfe4ec}
+.t-g .bar{background:#1b1e25;border-bottom:1px solid #272b34}
+.t-g .stage{flex:1;background:#0a0c10}
+.t-g .panel{width:112px;background:#171a20;border-left:1px solid #272b34}
+.t-g .pill{background:#22262e;color:#b6bdca}
+.t-g .pill.on{background:#ff4d6a;color:#fff;font-weight:600}
+.t-g .sq{background:#22262e;color:#b6bdca}
+.t-g .sq.on{background:#ff4d6a;color:#fff}
+.t-g .foot{background:#1b1e25;border-top:1px solid #272b34;color:#8d95a3}
+.t-g .prog{
+  border:1px solid #ff4d6a;border-radius:3px;position:absolute;inset:12% 20%;
+  display:grid;place-items:center;
+}
+.t-g .safe9{
+  position:absolute;inset:6% 30%;border:1px dashed rgba(255,77,106,.55);border-radius:3px;
+}
+.t-g .livedot{
+  width:5px;height:5px;border-radius:50%;background:#ff4d6a;display:inline-block;
+  box-shadow:0 0 6px rgba(255,77,106,.9);
+}
+.t-g .cam{
+  position:absolute;top:6px;right:8px;font-size:8px;color:#ff8fa3;
+  background:rgba(255,77,106,.14);padding:2px 6px;border-radius:99px;
+}
+
+/* ---------- cards ---------- */
+.concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.concept{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;
+  box-shadow:0 2px 8px rgba(0,0,0,.04);transition:transform .2s,box-shadow .2s,border-color .2s;
+  display:flex;flex-direction:column;
+}
+.concept:hover{transform:translateY(-3px);box-shadow:0 8px 22px -6px rgba(0,0,0,.10)}
+.concept.picked{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.c-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:13px}
+.c-tag{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center}
+.c-title{font-size:17px;font-weight:600;margin:0;line-height:1.35}
+.c-origin{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.c-desc{font-size:13.5px;color:var(--ink-2);margin:0 0 14px}
+.c-feats{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:7px}
+.c-feats li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--ink-2)}
+.c-feats svg{flex:0 0 15px;margin-top:3px;color:var(--accent)}
+.c-fit{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.c-fit b{color:var(--ink-2);font-weight:500}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.vs div{border-radius:11px;padding:11px 13px;font-size:12.5px;line-height:1.55}
+.vs .good{background:rgba(47,111,94,.06);border:1px solid rgba(47,111,94,.2)}
+.vs .bad{background:rgba(176,99,103,.06);border:1px solid rgba(176,99,103,.2)}
+.vs h4{margin:0 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.vs ul{margin:0;padding-left:15px}
+.vs li{margin-bottom:4px}
+.vs li:last-child{margin-bottom:0}
+
+/* table */
+.tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{background:#fbf9f5;font-weight:600;font-size:12.5px}
+tbody tr:last-child td{border-bottom:none}
+td.dim{color:var(--muted);width:140px}
+.col-pick{background:rgba(47,111,94,.05)}
+
+/* picker */
+.picker{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:1fr 280px;gap:26px;align-items:center}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:11px;align-items:center;padding:11px 13px;border:1px solid var(--line);border-radius:11px;cursor:pointer;transition:border-color .18s,background .18s}
+.opt:hover{border-color:#cfc7b6;background:#fdfcf9}
+.opt input{accent-color:var(--accent);width:16px;height:16px;flex:0 0 16px}
+.opt .ot{font-size:14.5px;font-weight:500}
+.opt .os{font-size:12.5px;color:var(--muted)}
+.pick-side .ph{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+#pickOut{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:#fbf9f5;border:1px solid var(--line);border-radius:10px;padding:14px;min-height:120px;text-align:left;color:var(--ink-2);white-space:pre-wrap;line-height:1.7}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+.note a{color:var(--accent)}
+
+.pick-hint{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.pick-hint h3{font-size:14.5px;margin:0 0 6px;font-weight:600}
+.pick-hint p{margin:0;font-size:13.5px;color:var(--ink-2)}
+.pick-hint>div{
+  background:rgba(47,111,94,.05);border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+}
+
+@media (max-width:900px){
+  .concepts{grid-template-columns:1fr}
+  .picker{grid-template-columns:1fr}
+  .vs{grid-template-columns:1fr}
+  .pick-hint{grid-template-columns:1fr}
+  .wrap{padding:28px 18px 56px}
+  h1{font-size:26px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Round 2 · 三个新方向</div>
+  <h1>第二轮：三套与上一轮完全不同的界面</h1>
+  <p class="lede">
+    上一轮的四套（A 极简 / B 专业控制台 / C 向导流 / D 工作台精修）都建立在"双栏面板"这个隐含前提上。
+    这一轮刻意跳出这个前提，换三个新母题：<b>Windows 11 原生规范</b>、<b>暗房式内容优先</b>、<b>源/节目双画面对照</b>。
+    全部保留现有功能与快捷键，仍是 Electron + 原生 CSS，无新依赖。
+  </p>
+</header>
+
+<section>
+  <h2>方案 E · Windows 11 原生</h2>
+  <p class="sec-sub">参考 Microsoft Fluent 2 / WinUI 3 规范： Mica 底色、圆角卡片、Segoe UI Variable、系统强调色。</p>
+  <div class="concepts">
+
+    <article class="concept" data-key="E">
+      <div class="c-head">
+        <div class="c-tag">E</div>
+        <div>
+          <h3 class="c-title">Windows 11 原生</h3>
+          <p class="c-origin">参考 · Fluent 2 / Mica / Acrylic 规范</p>
+        </div>
+      </div>
+      <p class="c-desc">彻底按 Windows 11 桌面应用规范重做： Mica 材质底、8px 圆角、命令栏（Command Bar）替代平铺按钮组、强调色跟随系统主题。让它看起来像一个"正正经经的 Windows 应用"，而不是网页壳。</p>
+      <div class="mock t-e">
+        <div class="bar">
+          <span style="opacity:.9">垂直摄像头工作室</span>
+          <span class="sp"></span>
+          <span class="cmd"><span class="on">拍照</span><span>裁剪</span><span>导出</span></span>
+          <span class="pill">FaceTime HD ▾</span>
+          <span class="pill">设置</span>
+          <span class="pill">－ □ ×</span>
+        </div>
+        <div class="body">
+          <div class="stage">
+            <div class="subject" style="background:#4a5158"></div>
+            <div class="shutter">⏺</div>
+            <div class="tagline" style="background:rgba(76,194,255,.16);color:#9fdcff">已连接 · 1280×720</div>
+          </div>
+          <div class="panel">
+            <div class="card">
+              <div class="lbl">旋转校正</div>
+              <div class="row" style="margin-top:4px">
+                <span class="pill on">0°</span><span class="pill">90°</span><span class="pill">180°</span><span class="pill">270°</span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="lbl">画面</div>
+              <div class="row" style="margin-top:4px"><span class="pill">镜像</span><span class="pill on">自动保存</span></div>
+            </div>
+            <div style="flex:1"></div>
+            <div class="card">
+              <div class="lbl">输出</div>
+              <div class="row" style="margin-top:4px"><span class="pill on">PNG</span><span class="pill">JPG</span><span class="pill">1×</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <span class="pill">屏幕截图</span><span class="pill">导入图片</span>
+          <span class="sp"></span>
+          <span style="opacity:.6">空格 拍照 · Ctrl+S 保存</span>
+        </div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>顶部命令栏（拍照/裁剪/导出）取代散落按钮，结构一眼分明</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>圆角卡片把参数分组，避免所有控件挤在同一行</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>强调色可跟随 Windows 主题，用户在自己系统里不违和</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>Segoe UI Variable 与系统文字渲染一致，桌面观感最正统</span></li>
+      </ul>
+      <div class="vs">
+        <div class="good">
+          <h4>优于现状</h4>
+          <ul>
+            <li>参数按卡片分组，密度降下来但信息不丢</li>
+            <li>命令栏给了"拍照/裁剪/导出"明确的任务分区</li>
+            <li>视觉上最像一个正规桌面应用</li>
+          </ul>
+        </div>
+        <div class="bad">
+          <h4>不如现状</h4>
+          <ul>
+            <li>丢掉双栏互换，拍照与裁剪不再同屏</li>
+            <li>若整窗用 Mica，图像判断区会引入背景色干扰</li>
+            <li>中文环境 Segoe UI 覆盖有限，仍需回落到雅黑</li>
+          </ul>
+        </div>
+      </div>
+      <div class="c-fit"><b>适合</b>：想要"装在 Windows 里不违和"的正统桌面感，且愿意接受一次较大重做。</div>
+    </article>
+
+    <article class="concept" data-key="F">
+      <div class="c-head">
+        <div class="c-tag">F</div>
+        <div>
+          <h3 class="c-title">暗房对照台</h3>
+          <p class="c-origin">参考 · Darkroom / Chroma 内容优先暗房</p>
+        </div>
+      </div>
+      <p class="c-desc">彻底贯彻"界面必须消失，画面是唯一主角"：近黑画布、极细排版、右侧一列图标工具、底部胶片条展示本次会话已拍的照片，中缝可拖的"校正前 / 校正后"对照分屏。</p>
+      <div class="mock t-f">
+        <div class="bar">
+          <span style="opacity:.75">垂直摄像头工作室</span>
+          <span class="sp"></span>
+          <span class="pill">FaceTime HD</span>
+          <span class="pill on">● 实时</span>
+          <span class="pill">设置</span>
+          <span class="pill">－ □ ×</span>
+        </div>
+        <div class="body">
+          <div class="split">
+            <div><div class="subject" style="background:#4a4a4a;transform:rotate(90deg)"></div></div>
+            <div>
+              <div class="subject" style="background:#6a6a6a"></div>
+              <div class="splitter"></div>
+              <div class="tagline" style="background:rgba(255,255,255,.1)">校正后</div>
+            </div>
+          </div>
+          <div class="rail">
+            <div class="sq on">✂</div>
+            <div class="sq">⤢</div>
+            <div class="sq">↻</div>
+            <div class="sq">▣</div>
+          </div>
+          <div class="panel">
+            <div class="lbl">比例</div>
+            <div class="row"><span class="pill on">9:16</span><span class="pill">1:1</span><span class="pill">16:9</span></div>
+            <div class="lbl" style="margin-top:2px">旋转 <span class="dot"></span></div>
+            <div class="row"><span class="pill">↺</span><span class="pill">↻</span><span class="pill">翻转</span></div>
+            <div class="lbl" style="margin-top:2px">直方图</div>
+            <div class="hist"><i style="height:40%"></i><i style="height:75%"></i><i style="height:100%"></i><i style="height:85%"></i><i style="height:55%"></i><i style="height:30%"></i><i style="height:14%"></i></div>
+            <div style="flex:1"></div>
+            <div class="row"><span class="pill on">保存</span><span class="pill">重新拍摄</span></div>
+          </div>
+        </div>
+        <div class="strip">
+          <div class="thumb"></div><div class="thumb on"></div><div class="thumb"></div><div class="thumb"></div>
+          <span class="sp"></span>
+          <span style="font-size:8px;opacity:.5;align-self:center">本次会话 · 3 张</span>
+        </div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span><b>校正前/后对照分屏</b>——直接回答"我到底转正了没有"，这是本 App 最该有的可视化</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>直方图实时反馈，白板/过曝/欠曝一眼看出来</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>改动过的参数挂小黄点，一眼知道哪里动过</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>底部胶片条把本次会话拍的照片串起来，便于连拍后回选</span></li>
+      </ul>
+      <div class="vs">
+        <div class="good">
+          <h4>优于现状</h4>
+          <ul>
+            <li>把"摆正"这个核心诉求可视化了，对照分屏一眼验证</li>
+            <li>画面是屏幕上最亮的东西，判断颜色最准</li>
+            <li>胶片条让连拍有了连续感</li>
+          </ul>
+        </div>
+        <div class="bad">
+          <h4>不如现状</h4>
+          <ul>
+            <li>对照分屏要同时保留原图与校正图，占内存与实现量</li>
+            <li>暗房隐喻偏专业，普通用户可能觉得冷</li>
+            <li>直方图对本 App 属于锦上添花，非核心</li>
+          </ul>
+        </div>
+      </div>
+      <div class="c-fit"><b>适合</b>：主要用途是"把歪的画面拍正并留下证据"，白板/文档/OCR 场景多。</div>
+    </article>
+
+    <article class="concept" data-key="G">
+      <div class="c-head">
+        <div class="c-tag">G</div>
+        <div>
+          <h3 class="c-title">源 / 节目双台</h3>
+          <p class="c-origin">参考 · OBS 场景-节目模型 / 导播台</p>
+        </div>
+      </div>
+      <p class="c-desc">借鉴广播导播"源 / 节目"分离的模型：上方并排放两个源（摄像头实时、屏幕截图/导入），下方是"节目输出"——你最终要的那一格。所有旋转、比例、裁剪都作用在节目台上。</p>
+      <div class="mock t-g">
+        <div class="bar">
+          <span style="opacity:.8">垂直摄像头工作室</span>
+          <span class="sp"></span>
+          <span class="pill on">源 1 · 摄像头</span>
+          <span class="pill">源 2 · 屏幕</span>
+          <span class="pill">设置</span>
+          <span class="pill">－ □ ×</span>
+        </div>
+        <div class="body">
+          <div class="stage" style="flex-direction:column;gap:6px;padding:8px">
+            <div style="display:flex;gap:6px;width:100%;height:38%">
+              <div style="flex:1;position:relative;background:#0e1116;border:1px solid #ff4d6a;border-radius:4px;display:grid;place-items:center">
+                <div class="subject" style="background:#4a3f4a;width:26%;height:60%"></div>
+                <div class="cam">● LIVE</div>
+              </div>
+              <div style="flex:1;position:relative;background:#0e1116;border:1px solid #272b34;border-radius:4px;display:grid;place-items:center">
+                <div class="subject" style="background:#3a4048;width:26%;height:60%"></div>
+              </div>
+            </div>
+            <div style="flex:1;width:100%;position:relative;background:#0e1116;border:1px solid #272b34;border-radius:4px;display:grid;place-items:center">
+              <div class="prog">
+                <div class="subject" style="background:#6a5a4a;width:34%;height:60%"></div>
+                <div class="safe9"></div>
+              </div>
+              <div class="tagline" style="background:rgba(255,77,106,.16);color:#ff9db0">节目输出 · 9:16</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="lbl">节目台</div>
+            <div class="row"><span class="pill on">9:16</span><span class="pill">1:1</span><span class="pill">16:9</span></div>
+            <div class="lbl" style="margin-top:3px">旋转</div>
+            <div class="row"><span class="pill on">90°</span><span class="pill">270°</span></div>
+            <div class="row"><span class="pill">镜像</span></div>
+            <div class="lbl" style="margin-top:3px">裁剪</div>
+            <div class="row"><span class="pill">复位</span><span class="pill">－</span><span class="pill">＋</span></div>
+            <div style="flex:1"></div>
+            <div class="row"><span class="pill on">切到节目</span></div>
+          </div>
+        </div>
+        <div class="foot"><span>源 1 已就绪</span><span class="sp"></span><span>空格 切源 · Ctrl+S 保存</span></div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>摄像头与屏幕截图<b>同屏并存</b>，不用反复截-裁-存-再导</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>"切到节目"是一步到位的操作，比裁剪台重新调参快</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>节目台叠加 9:16 安全框，竖屏构图实时可见</span></li>
+      </ul>
+      <div class="vs">
+        <div class="good">
+          <h4>优于现状</h4>
+          <ul>
+            <li>摄像头与屏幕源首次同屏，多源场景效率质变</li>
+            <li>节目输出独立于源，所见即所得</li>
+            <li>竖屏安全框让 9:16 目标常驻可见</li>
+          </ul>
+        </div>
+        <div class="bad">
+          <h4>不如现状</h4>
+          <ul>
+            <li>屏幕截图目前只能整屏抓，没有区域选择层，源 2 精度不够</li>
+            <li>多一个画面就多一份内存与像素处理开销</li>
+            <li>导播隐喻对单人工具偏重</li>
+          </ul>
+        </div>
+      </div>
+      <div class="c-fit"><b>适合</b>：需要一边看摄像头、一边讲屏幕（会议、演示、双源记录）。</div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <h2>横向对比（含现状与上一轮）</h2>
+  <p class="sec-sub">上一轮四套保留在 <a href="ui-concepts.html">ui-concepts.html</a>，可随时回看。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>维度</th>
+          <th class="col-pick">现状</th>
+          <th>E 原生</th>
+          <th>F 暗房</th>
+          <th>G 双台</th>
+          <th>上一轮最优（D）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="dim">核心母题</td>
+          <td class="col-pick">双栏面板</td>
+          <td>桌面规范</td>
+          <td>内容优先</td>
+          <td>源/节目</td>
+          <td>双栏精修</td>
+        </tr>
+        <tr>
+          <td class="dim">预览占比</td>
+          <td class="col-pick">约 50%</td>
+          <td>约 60%</td>
+          <td>约 65%（分屏）</td>
+          <td>约 55%（三画）</td>
+          <td>约 50%</td>
+        </tr>
+        <tr>
+          <td class="dim">新能力</td>
+          <td class="col-pick">—</td>
+          <td>命令栏、卡片分组</td>
+          <td><b>校正前后对照、直方图、胶片条</b></td>
+          <td><b>多源同屏、节目输出</b></td>
+          <td>主次分级</td>
+        </tr>
+        <tr>
+          <td class="dim">保留双栏互换</td>
+          <td class="col-pick">—</td>
+          <td>否</td>
+          <td>否</td>
+          <td>部分</td>
+          <td><b>是</b></td>
+        </tr>
+        <tr>
+          <td class="dim">改动力度</td>
+          <td class="col-pick">—</td>
+          <td>大</td>
+          <td>大</td>
+          <td>大</td>
+          <td><b>小</b></td>
+        </tr>
+        <tr>
+          <td class="dim">实现风险</td>
+          <td class="col-pick">—</td>
+          <td>中（多为 CSS）</td>
+          <td>中高（对照图 + 直方图）</td>
+          <td>高（双流像素处理）</td>
+          <td><b>低</b></td>
+        </tr>
+        <tr>
+          <td class="dim">视觉新鲜度</td>
+          <td class="col-pick">低</td>
+          <td>中高</td>
+          <td>高</td>
+          <td>高</td>
+          <td>中</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>怎么在两轮之间选</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>如果你要的是</th><th>选</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>最快看到改善、几乎不冒风险</td>
+          <td><b>D 工作台精修版</b>（上一轮）</td>
+          <td>只改样式不动结构，现状三个短板一次补齐</td>
+        </tr>
+        <tr>
+          <td>一眼看出"这是竖屏工具"</td>
+          <td><b>D + 9:16 安全框</b></td>
+          <td>改动极小，产品辨识度提升最大</td>
+        </tr>
+        <tr>
+          <td>让用户确信"画面转正了"</td>
+          <td><b>F 暗房对照台</b></td>
+          <td>校正前后分屏是这个 App 目前完全缺失的关键反馈</td>
+        </tr>
+        <tr>
+          <td>正式桌面软件观感</td>
+          <td><b>E Windows 11 原生</b></td>
+          <td>最正统，但一次较大重做</td>
+        </tr>
+        <tr>
+          <td>边看摄像头边讲屏幕</td>
+          <td><b>G 源/节目双台</b></td>
+          <td>多源同屏是新能力，但需先补屏幕区域选择</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pick-hint">
+    <div>
+      <h3>如果让我做主推</h3>
+      <p><b>F 的对照分屏 + D 的信息层级</b>。前者补上"摆正"的验证闭环，后者保住双栏互换这个资产。两者结合，既不改工作流，又让 App 第一次真正教用户"转正了没有"。</p>
+    </div>
+    <div>
+      <h3>三套新方案的共同前提</h3>
+      <p>这轮三套都假设一次较大重做。如果你的目标是"这周就能用"，那还是回到上一轮的 D——它不改 DOM，只调 CSS 与分组，风险最低。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>选一个方向</h2>
+  <p class="sec-sub">勾选后点「生成选择摘要」，把结论贴给我。</p>
+  <div class="picker">
+    <div class="opts" id="opts">
+      <label class="opt"><input type="radio" name="pick" value="E" checked>
+        <span><span class="ot">E · Windows 11 原生</span><br><span class="os">Mica 材质 + 命令栏 + 卡片分组</span></span></label>
+      <label class="opt"><input type="radio" name="pick" value="F">
+        <span><span class="ot">F · 暗房对照台</span><br><span class="os">校正前后分屏 + 直方图 + 胶片条</span></span></label>
+      <label class="opt"><input type="radio" name="pick" value="G">
+        <span><span class="ot">G · 源/节目双台</span><br><span class="os">摄像头与屏幕同屏，节目台独立输出</span></span></label>
+      <label class="opt"><input type="radio" name="pick" value="D">
+        <span><span class="ot">（回退）D · 工作台精修版</span><br><span class="os">上一轮方案，改动最小最稳</span></span></label>
+    </div>
+    <div class="pick-side">
+      <div class="ph">选择摘要（复制给 MCode）</div>
+      <div id="pickOut">尚未生成</div>
+      <button id="btnGen" style="margin-top:12px;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit">生成选择摘要</button>
+      <div class="note">也可以直接回我「选 F」并补充偏好，例如「要深色」「保留双栏」「别动快捷键」。</div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const META = {
+  E:{name:'Windows 11 原生',ref:'Fluent 2 / WinUI 3',files:['renderer/styles.css','renderer/index.html','renderer/app.js'],
+     note:'按 Fluent 2 重做：顶部命令栏（拍照/裁剪/导出）、8px 圆角卡片分组参数、Segoe UI Variable 字体、强调色跟随系统；放弃双栏互换'},
+  F:{name:'暗房对照台',ref:'Darkroom / Chroma',files:['renderer/styles.css','renderer/index.html','renderer/app.js','electron/main.js'],
+     note:'近黑画布 + 内容优先：中部可拖动的「校正前/校正后」分屏对照、右侧图标工具栏 + 直方图、改动参数挂小黄点、底部胶片条展示本次会话已拍照片'},
+  G:{name:'源/节目双台',ref:'OBS 场景-节目模型',files:['renderer/styles.css','renderer/index.html','renderer/app.js'],
+     note:'上方并排两个源（摄像头实时 / 屏幕截图或导入），下方独立「节目输出」格；旋转、比例、裁剪全部作用于节目台，叠加 9:16 安全框'},
+  D:{name:'工作台精修版',ref:'OBS / 达芬奇工作台',files:['renderer/styles.css'],
+     note:'保持现有双栏 DOM 结构不变，仅调整配色为中性深灰 + 琥珀强调、重排工具分组、把快捷键标注到按钮上、收紧间距'}
+};
+function gen(){
+  const v = document.querySelector('input[name="pick"]:checked').value;
+  const m = META[v];
+  const text =
+`UI 方案选择：${v} · ${m.name}
+参考风格：${m.ref}
+涉及文件：${m.files.join('、')}
+改造要点：${m.note}
+要求：保留现有全部功能与快捷键（空格拍照 / Ctrl+S 保存 / Ctrl+O 设置 / Esc 关预览），只做界面层改动，不改业务逻辑。`;
+  document.getElementById('pickOut').textContent = text;
+  document.querySelectorAll('.concept').forEach(c=>c.classList.toggle('picked', c.dataset.key===v));
+}
+document.getElementById('btnGen').addEventListener('click', gen);
+document.getElementById('opts').addEventListener('change', gen);
+gen();
+</script>
+</body>
+</html>

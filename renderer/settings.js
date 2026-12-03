@@ -157,7 +157,27 @@ function bindEvents() {
     }
   });
 
-  $('#btnCloseSettings').addEventListener('click', () => window.close());
+  // 无边框窗口的窗口控制：主进程按"发起 IPC 的窗口"路由，这里操作的是设置窗口自己
+  $('#btnCloseSettings').addEventListener('click', () => api.closeWindow());
+  $('#btnSettingsMinimize').addEventListener('click', () => api.minimizeWindow());
+  $('#btnSettingsMaximize').addEventListener('click', () => {
+    api.toggleMaximize().then((res) => {
+      if (res && typeof res.maximized === 'boolean') {
+        $('#btnSettingsMaximize').textContent = res.maximized ? '❐' : '□';
+        $('#btnSettingsMaximize').title = res.maximized ? '还原' : '最大化';
+      }
+    });
+  });
+  // 双击标题栏空白处切换最大化
+  document.querySelector('.settings-topbar').addEventListener('dblclick', (e) => {
+    if (e.target.closest('button, select, label, input')) return;
+    api.toggleMaximize().then((res) => {
+      if (res && typeof res.maximized === 'boolean') {
+        $('#btnSettingsMaximize').textContent = res.maximized ? '❐' : '□';
+        $('#btnSettingsMaximize').title = res.maximized ? '还原' : '最大化';
+      }
+    });
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') window.close();
   });
@@ -171,12 +191,48 @@ function bindEvents() {
   });
 }
 
+/** 平台代号 → 人类可读名称 */
+const PLATFORM_LABELS = {
+  win32: 'Windows',
+  darwin: 'macOS',
+  linux: 'Linux'
+};
+
+/** 把应用版本、平台、运行时信息填进「关于」卡片（原本在主界面顶栏） */
+function fillAboutInfo(info) {
+  if (!info) return;
+  const versionEl = $('#appVersion');
+  const platformEl = $('#appPlatform');
+  const runtimeEl = $('#appRuntime');
+  if (versionEl) {
+    versionEl.textContent = info.version ? `v${info.version}` : '（未知）';
+    versionEl.title = info.name ? `${info.name} v${info.version}` : '';
+  }
+  if (platformEl) {
+    const label = PLATFORM_LABELS[info.platform] || info.platform || '（未知）';
+    const arch = info.arch ? ` · ${info.arch}` : '';
+    platformEl.textContent = `${label}${arch}`;
+    platformEl.title = info.platform || '';
+  }
+  if (runtimeEl) {
+    const parts = [];
+    if (info.electron) parts.push(`Electron ${info.electron}`);
+    if (info.chrome) parts.push(`Chromium ${info.chrome}`);
+    if (info.node) parts.push(`Node ${info.node}`);
+    runtimeEl.textContent = parts.length ? parts.join(' · ') : '（未知）';
+  }
+}
+
 async function init() {
   try {
     const info = await api.appInfo();
     if (info && info.userData) $('#configDir').textContent = info.userData;
+    fillAboutInfo(info);
   } catch (err) {
     $('#configDir').textContent = '（读取失败）';
+    $('#appVersion').textContent = '（读取失败）';
+    $('#appPlatform').textContent = '（读取失败）';
+    $('#appRuntime').textContent = '（读取失败）';
     console.warn('[settings] 读取配置目录失败:', err);
   }
 

@@ -1,7 +1,7 @@
 {
   "name": "vertical-cam-studio",
   "productName": "垂直摄像头工作室",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Vertical camera photo capture, screen capture, crop/zoom/rotate and save to a folder",
   "license": "MIT",

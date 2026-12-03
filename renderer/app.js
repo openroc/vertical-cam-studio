@@ -126,7 +126,11 @@ function setStatus(text, kind = '') {
 }
 
 function setFooter(text) {
-  $('#statusText').textContent = text;
+  const el = $('#statusText');
+  if (!el) return;
+  el.textContent = text;
+  // 状态栏只有一条，路径长了会被截断；完整内容放进 title 里
+  el.title = text;
 }
 
 /* ------------------------------------------------------------------ */
@@ -417,6 +421,8 @@ function setWorkspaceMode(mode) {
 
   state.workspaceMode = editing ? 'edit' : 'capture';
   panes.classList.toggle('editing', editing);
+  // 命令栏的键位提示按当前工作台切换（拍照台与裁剪台的数字键含义不同）
+  document.body.dataset.mode = state.workspaceMode;
   const previewPane = document.getElementById('previewPane');
   const editPane = document.getElementById('editPane');
   if (previewPane) previewPane.classList.toggle('collapsed', editing);
@@ -599,6 +605,8 @@ function loadImageIntoCropper(dataUrl, aspectHint) {
 }
 
 function setAspect(value) {
+  currentAspect = value;
+  syncAspectState();
   if (!state.cropper) return;
   if (value === 'original') {
     const w = cropImage.naturalWidth || 1;
@@ -1221,6 +1229,134 @@ async function saveCurrent({ silent = false } = {}) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 面积优先布局下的操作入口                                             */
+/*                                                                    */
+/* 常驻控件只保留「拍照 / 保存 / 比例」，其余全部下沉到快捷键。       */
+/* 每个动作都拆成独立函数，按钮与快捷键共用同一份实现。             */
+/* ------------------------------------------------------------------ */
+
+/** 比例下拉的取值顺序，与数字键 1–6 一一对应（比例选择框已移除，只走快捷键） */
+const ASPECT_KEYS = ['free', '16:9', '4:3', '3:4', '1:1', 'original'];
+
+/** 比例的中文显示名 */
+const ASPECT_LABELS = {
+  free: '自由', '16:9': '16:9', '4:3': '4:3',
+  '3:4': '3:4', '1:1': '1:1', original: '原图',
+};
+
+/** 当前裁剪比例（比例选择框已移除，需要一个常驻状态位） */
+let currentAspect = 'free';
+
+/** 把当前比例显示到顶栏（裁剪台可见） */
+function syncAspectState() {
+  const el = $('#aspectState');
+  if (!el) return;
+  const label = ASPECT_LABELS[currentAspect] || currentAspect;
+  el.textContent = `比例 ${label}`;
+  el.title = `当前裁剪比例：${label}（快捷键 1–6）`;
+}
+
+/** 拍照台的物理旋转角度，对应数字键 1–4 */
+const ROTATION_KEYS = [0, 90, 180, 270];
+
+/** 命令栏上的「旋转 / 镜像」状态标签：这两项没有常驻按钮，需要随时可见 */
+function syncPreviewState() {
+  const el = $('#previewState');
+  if (!el) return;
+  const rot = Number(state.settings.rotation) || 0;
+  const parts = [`旋转 ${rot}°`];
+  if (state.settings.mirror) parts.push('镜像');
+  el.textContent = parts.join(' · ');
+  el.title = `物理旋转 ${rot}°${state.settings.mirror ? ' · 镜像开启' : ''}`;
+}
+
+/** 设置物理旋转（1–4 快捷键与设置同步共用） */
+function setPreviewRotation(deg) {
+  state.settings.rotation = deg;
+  syncRotationButtons();
+  layoutPreview();
+  patchSettings({ rotation: deg });
+  syncPreviewState();
+}
+
+/** 镜像开关（M 快捷键） */
+function toggleMirror() {
+  state.settings.mirror = !state.settings.mirror;
+  const btn = $('#btnMirror');
+  if (btn) btn.classList.toggle('active', state.settings.mirror);
+  layoutPreview();
+  patchSettings({ mirror: state.settings.mirror });
+  syncPreviewState();
+}
+
+function zoomIn() {
+  if (state.cropper) state.cropper.zoom(0.1);
+}
+
+function zoomOut() {
+  if (state.cropper) state.cropper.zoom(-0.1);
+}
+
+function zoomReset() {
+  if (!state.cropper) return;
+  state.cropper.reset();
+  setDragMode('crop');
+}
+
+function cropRotate(deg) {
+  if (state.cropper) state.cropper.rotate(deg);
+}
+
+function cropFlipH() {
+  const cropper = state.cropper;
+  if (!cropper) return;
+  cropper.scaleX(-cropper.getData().scaleX);
+}
+
+/** 按数字键切换裁剪比例：比例选择框已移除，比例本身显示在顶栏 */
+function setAspectByIndex(index) {
+  const value = ASPECT_KEYS[index];
+  if (!value) return;
+  setAspect(value);
+}
+
+/** 切换截取 / 拖动（A 快捷键，与点击模式徽标等价） */
+function toggleInteractionMode() {
+  state.interactionMode = state.interactionMode === 'pan' ? 'select' : 'pan';
+  refreshInteractionMode();
+}
+
+/** 清空裁剪区并回到拍照台（B 快捷键） */
+function recapture() {
+  destroyCropper();
+  state.hasImage = false;
+  const empty = $('#cropEmpty');
+  if (empty) empty.style.display = 'flex';
+  cropImage.removeAttribute('src');
+  setWorkspaceMode('capture');
+  setFooter('已清空裁剪区');
+}
+
+/**
+ * 判定是否为"快捷键面板"开关键。
+ * 兼容两种来源：e.key 已是 '?'（部分输入法/浏览器直接给出字符），
+ * 以及 Shift + Slash 的物理组合（e.key 可能为 '/' 或 '?'）。
+ */
+function isSheetToggleKey(e) {
+  if (e.key === '?') return true;
+  if (e.code === 'Slash' && e.shiftKey) return true;
+  return false;
+}
+
+/** 快捷键面板（? 快捷键或命令栏上的 ? 按钮） */
+function toggleShortcutSheet(force) {
+  const sheet = $('#shortcutSheet');
+  if (!sheet) return;
+  const show = typeof force === 'boolean' ? force : sheet.hidden;
+  sheet.hidden = !show;
+}
+
+/* ------------------------------------------------------------------ */
 /* 事件绑定                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -1248,22 +1384,8 @@ function bindEvents() {
   $('#btnRefreshDevices').addEventListener('click', () => refreshDevices(true));
   $('#deviceSelect').addEventListener('change', (e) => startStream(e.target.value));
 
-  // 旋转校正
-  document.querySelectorAll('.btn.rot').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.settings.rotation = Number(btn.dataset.rot);
-      syncRotationButtons();
-      layoutPreview();
-      patchSettings({ rotation: state.settings.rotation });
-    });
-  });
-
-  $('#btnMirror').addEventListener('click', () => {
-    state.settings.mirror = !state.settings.mirror;
-    $('#btnMirror').classList.toggle('active', state.settings.mirror);
-    layoutPreview();
-    patchSettings({ mirror: state.settings.mirror });
-  });
+  // 旋转校正与镜像：没有常驻按钮，统一走快捷键（1–4 / M），状态显示在命令栏
+  // （旧的 .btn.rot 按钮已从界面上移除，syncRotationButtons 仍会安全地空转）
 
   // 拍照 / 截图 / 导入
   $('#btnShot').addEventListener('click', doCapture);
@@ -1281,18 +1403,8 @@ function bindEvents() {
     e.target.value = '';
   });
 
-  // 裁剪工具
-  $('#btnZoomIn').addEventListener('click', () => state.cropper && state.cropper.zoom(0.1));
-  $('#btnZoomOut').addEventListener('click', () => state.cropper && state.cropper.zoom(-0.1));
-  $('#btnZoomReset').addEventListener('click', () => {
-    if (!state.cropper) return;
-    state.cropper.reset();
-    setDragMode('crop');
-  });
-  $('#btnRotL').addEventListener('click', () => state.cropper && state.cropper.rotate(-90));
-  $('#btnRotR').addEventListener('click', () => state.cropper && state.cropper.rotate(90));
-  $('#btnFlipH').addEventListener('click', () => state.cropper && state.cropper.scaleX(-state.cropper.getData().scaleX));
-  $('#aspectSelect').addEventListener('change', (e) => setAspect(e.target.value));
+  // 裁剪工具：缩放 / 旋转 / 翻转全部下沉到快捷键（+/-、0、R、Shift+R、H）；
+  // 比例选择框已移除，比例只走 1–6 快捷键，当前值显示在顶栏 #aspectState
 
   // 输出目录的「选择…」已迁到设置页；主界面只保留「打开」按钮
   $('#btnOpenFolder').addEventListener('click', () => {
@@ -1302,14 +1414,7 @@ function bindEvents() {
 
   // 保存 / 重拍 / 设置
   $('#btnSave').addEventListener('click', () => saveCurrent());
-  $('#btnRecapture').addEventListener('click', () => {
-    destroyCropper();
-    state.hasImage = false;
-    $('#cropEmpty').style.display = 'flex';
-    cropImage.removeAttribute('src');
-    setWorkspaceMode('capture');
-    setFooter('已清空裁剪区');
-  });
+  $('#btnRecapture').addEventListener('click', recapture);
   // 折叠侧栏可手动切回：保留已有裁剪结果，仅展开对应面板
   $('#btnRailPreview').addEventListener('click', () => setWorkspaceMode('capture'));
   $('#btnRailEdit').addEventListener('click', () => setWorkspaceMode('edit'));
@@ -1325,12 +1430,19 @@ function bindEvents() {
     });
   });
   $('#btnClose').addEventListener('click', () => api.closeWindow());
-  // 双击顶栏空白处切换最大化（与常规窗口习惯一致）
+  // 顶栏是窗口拖拽区，双击空白处切换最大化（底部命令栏只放操作按钮）
   document.querySelector('.topbar').addEventListener('dblclick', (e) => {
     if (e.target.closest('button, select, label')) return;
     api.toggleMaximize().then((res) => {
       if (res && typeof res.maximized === 'boolean') updateMaximizeButton(res.maximized);
     });
+  });
+
+  // 快捷键面板
+  $('#btnKeys').addEventListener('click', () => toggleShortcutSheet());
+  $('#sheetClose').addEventListener('click', () => toggleShortcutSheet(false));
+  $('#shortcutSheet').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) toggleShortcutSheet(false);
   });
   api.onWindowStateChanged((state) => {
     if (state && typeof state.maximized === 'boolean') updateMaximizeButton(state.maximized);
@@ -1341,6 +1453,12 @@ function bindEvents() {
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
 
+    // 快捷键面板打开时，除关闭键外不响应其它快捷键
+    const sheet = $('#shortcutSheet');
+    if (sheet && !sheet.hidden && e.key !== 'Escape' && !isSheetToggleKey(e)) return;
+
+    const ctrl = e.ctrlKey || e.metaKey;
+
     if (e.code === 'Space') {
       // 焦点落在按钮上时，空格应当用来「激活这个按钮」，
       // 而不是抢过来再拍一张照片（否则点完按钮按空格会连拍）。
@@ -1349,14 +1467,100 @@ function bindEvents() {
       e.preventDefault();
       if (api.trackButton) api.trackButton('btnShot'); // 快捷键与按钮合并统计
       doCapture();
-    } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
+      return;
+    }
+
+    if (ctrl && e.code === 'KeyS') {
       e.preventDefault();
       if (api.trackButton) api.trackButton('btnSave');
       saveCurrent();
-    } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyO') {
+      return;
+    }
+
+    if (ctrl && e.code === 'KeyO') {
       e.preventDefault();
       if (api.trackButton) api.trackButton('btnSettings'); // 输出目录选择已迁到设置页
       api.openSettings();
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      if (sheet && !sheet.hidden) {
+        e.preventDefault();
+        toggleShortcutSheet(false);
+      }
+      return;
+    }
+
+    if (isSheetToggleKey(e)) {
+      e.preventDefault();
+      toggleShortcutSheet();
+      return;
+    }
+
+    // 其余快捷键只在没有修饰键时生效，避免抢 Ctrl / Alt 组合
+    if (ctrl || e.altKey) return;
+
+    const editing = state.workspaceMode === 'edit';
+
+    // 数字键：拍照台 = 物理旋转，裁剪台 = 裁剪比例（两态互斥，不会打架）
+    const digit = /^Digit(\d)$/.exec(e.code);
+    if (digit) {
+      const n = Number(digit[1]);
+      if (n === 0) {
+        if (editing) { e.preventDefault(); zoomReset(); }
+        return;
+      }
+      e.preventDefault();
+      if (editing) {
+        if (n <= ASPECT_KEYS.length) setAspectByIndex(n - 1);
+      } else if (n <= ROTATION_KEYS.length) {
+        setPreviewRotation(ROTATION_KEYS[n - 1]);
+      }
+      return;
+    }
+
+    switch (e.code) {
+      case 'KeyM':
+        if (!editing) { e.preventDefault(); toggleMirror(); }
+        break;
+      case 'KeyF':
+        if (!editing) { e.preventDefault(); doScreenCapture(); }
+        break;
+      case 'KeyI':
+        if (!editing) { e.preventDefault(); $('#fileInput').click(); }
+        break;
+      case 'KeyR':
+        e.preventDefault();
+        if (editing) {
+          cropRotate(e.shiftKey ? -90 : 90);
+        } else {
+          refreshDevices(true).catch((err) => toast(`刷新设备失败：${err.message}`, 'err'));
+        }
+        break;
+      case 'KeyV':
+        e.preventDefault();
+        setWorkspaceMode(editing ? 'capture' : 'edit');
+        break;
+      case 'KeyH':
+        if (editing) { e.preventDefault(); cropFlipH(); }
+        break;
+      case 'KeyA':
+        if (editing) { e.preventDefault(); toggleInteractionMode(); }
+        break;
+      case 'KeyB':
+        if (editing) { e.preventDefault(); recapture(); }
+        break;
+      case 'Equal':
+      case 'NumpadAdd':
+        if (editing) { e.preventDefault(); zoomIn(); }
+        break;
+      case 'Minus':
+      case 'NumpadSubtract':
+        if (editing) { e.preventDefault(); zoomOut(); }
+        break;
+      default:
+        break;
     }
   });
 
@@ -1428,8 +1632,11 @@ function syncControlsFromSettings(only) {
   const want = (key) => !only || only.indexOf(key) >= 0;
 
   // 保存设置已迁到独立设置窗口；主界面只同步这里仍然可见的控件
-  if (want('mirror')) $('#btnMirror').classList.toggle('active', !!state.settings.mirror);
+  const mirrorBtn = $('#btnMirror');
+  if (mirrorBtn) mirrorBtn.classList.toggle('active', !!state.settings.mirror);
   if (want('rotation')) syncRotationButtons();
+  // 旋转 / 镜像没有常驻按钮，状态显示在命令栏的小标签上
+  if (want('mirror') || want('rotation')) syncPreviewState();
   // outputDir 的显示与选择已迁到设置页，主界面只保留 state.settings 里的值供「打开」按钮使用
   // 白板 / 二值化 / 强度由设置窗口修改后经广播同步过来，预览滤镜要跟着刷新
   if (want('whiteboard') || want('whiteboardContrast') || want('binarize')) updatePreviewFilter();
@@ -1464,9 +1671,7 @@ async function init() {
     syncControlsFromSettings();
   });
 
-  const info = await api.appInfo();
-  // 配置目录较长，已移到设置页的「存储位置」卡片，状态栏只留版本与平台
-  $('#appInfo').textContent = `v${info.version} · ${info.platform}`;
+  // 版本号 / 平台等应用信息已移到设置页的「关于」卡片，主界面不再显示
 
   bindEvents();
   observePreviewSize();

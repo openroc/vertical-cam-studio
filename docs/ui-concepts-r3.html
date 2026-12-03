@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>垂直摄像头工作室 · 面积优先的 UI 重做（3 套）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f7f5f0; --card:#fff; --line:#e9e3d6; --line-soft:#f0ebe0;
+  --ink:#14171e; --ink-2:#3a4256; --muted:#7c7a72;
+  --accent:#2f6f5e; --accent-soft:rgba(47,111,94,.09);
+  --warn:#b06367;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:'Outfit','Microsoft YaHei','PingFang SC',sans-serif;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:40px 28px 72px}
+header.top{margin-bottom:34px}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+h1{font-size:32px;line-height:1.25;margin:0 0 10px;font-weight:600;letter-spacing:-.01em}
+.lede{color:var(--ink-2);max-width:680px;margin:0}
+h2{font-size:23px;margin:0 0 6px;font-weight:600}
+.sec-sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+section{margin-top:46px}
+code{font-family:'JetBrains Mono',monospace;font-size:12px;background:#fbf9f5;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+
+/* ---------- 面积账 ---------- */
+.bench-wrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.bench{display:grid;grid-template-columns:190px 1fr 132px;gap:14px;align-items:center;padding:9px 0}
+.bench + .bench{border-top:1px solid var(--line-soft)}
+.bench-label{font-size:13.5px;color:var(--ink-2)}
+.bench-label b{display:block;color:var(--ink);font-weight:600;font-size:14px}
+.bench-track{height:22px;background:#f2ede3;border-radius:6px;overflow:hidden;position:relative}
+.bench-fill{height:100%;border-radius:6px;background:#c9c1ae;transition:width .4s}
+.bench-fill.hi{background:var(--accent)}
+.bench-val{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--ink-2);text-align:right}
+.bench-val b{color:var(--accent);font-weight:600}
+.area-note{font-size:12.5px;color:var(--muted);margin:16px 0 0;padding-top:14px;border-top:1px dashed var(--line)}
+
+/* ---------- 概念卡 ---------- */
+.concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.concept{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.04);transition:transform .2s,box-shadow .2s,border-color .2s;display:flex;flex-direction:column}
+.concept:hover{transform:translateY(-3px);box-shadow:0 8px 22px -6px rgba(0,0,0,.10)}
+.concept.picked{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.c-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:13px}
+.c-tag{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center}
+.c-title{font-size:17px;font-weight:600;margin:0;line-height:1.35}
+.c-origin{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.c-desc{font-size:13.5px;color:var(--ink-2);margin:0 0 14px}
+.c-feats{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:7px}
+.c-feats li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--ink-2)}
+.c-feats svg{flex:0 0 15px;margin-top:3px;color:var(--accent)}
+.c-fit{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.c-fit b{color:var(--ink-2);font-weight:500}
+.tradeoff{margin-top:14px;display:grid;gap:10px}
+.tradeoff>div{border-radius:11px;padding:11px 13px;font-size:12.5px;line-height:1.55}
+.tradeoff .good{background:rgba(47,111,94,.06);border:1px solid rgba(47,111,94,.2)}
+.tradeoff .bad{background:rgba(176,99,103,.06);border:1px solid rgba(176,99,103,.2)}
+.tradeoff h4{margin:0 0 5px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.tradeoff ul{margin:0;padding-left:15px}
+.tradeoff li{margin-bottom:3px}
+
+/* ---------- 线框 ---------- */
+.mock{border-radius:12px;overflow:hidden;border:1px solid rgba(0,0,0,.16);aspect-ratio:16/10;position:relative;background:#0a0b0d;font-size:9.5px;line-height:1.35}
+.mock .fill{position:absolute;inset:0}
+.mock .subject{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30%;height:56%;border-radius:6px;opacity:.35;background:#4a5260}
+.mock .veil{position:absolute;inset:0;background:linear-gradient(160deg,#1b1f27,#0a0b0d)}
+.mock .float{position:absolute;font-size:8px;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.mock .glyph{position:absolute;display:grid;place-items:center;border-radius:50%}
+.mock .keyhint{position:absolute;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#cfd6e4;background:rgba(10,12,16,.8);border:1px solid rgba(255,255,255,.14);border-radius:5px;padding:2px 6px;white-space:nowrap}
+.mock .cursor{position:absolute;width:9px;height:9px;background:#fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.6)}
+.mock .tagcap{position:absolute;left:8px;top:7px;font-size:8px;color:#8b93a1}
+
+/* H — 极简单屏 */
+.h-shell{position:absolute;inset:0}
+.h-bar{
+  position:absolute;left:50%;bottom:10px;transform:translateX(-50%);
+  display:flex;gap:5px;padding:5px 8px;border-radius:99px;
+  background:rgba(12,14,18,.72);border:1px solid rgba(255,255,255,.1);
+  backdrop-filter:blur(6px);font-size:8px;color:#c3cad6;
+}
+.h-bar span{white-space:nowrap}
+.h-bar b{color:#fff;font-family:'JetBrains Mono',monospace;font-weight:500}
+.h-dot{position:absolute;left:10px;top:10px;width:6px;height:6px;border-radius:50%;background:#34c38f;box-shadow:0 0 6px #34c38f}
+.h-shutter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.5);display:grid;place-items:center}
+.h-shutter i{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.9);display:block}
+
+/* I — 悬浮工具 */
+.i-rail{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:7px 6px;border-radius:12px 0 0 12px;background:rgba(14,17,22,.8);border:1px solid rgba(255,255,255,.1);border-right:none}
+.i-rail span{width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.09);display:grid;place-items:center;color:#c9d1de;font-size:9px}
+.i-rail span.on{background:rgba(255,255,255,.85);color:#0d0f13}
+.i-open{position:absolute;right:52px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:5px;padding:7px 9px;border-radius:10px;background:rgba(14,17,22,.9);border:1px solid rgba(255,255,255,.14);font-size:8px;color:#c9d1de;width:112px}
+.i-open div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.i-open em{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#8b93a1}
+
+/* J — 底部命令栏 */
+.j-bar{
+  position:absolute;left:0;right:0;bottom:0;height:30px;display:flex;align-items:center;
+  gap:6px;padding:0 9px;background:rgba(12,14,18,.9);border-top:1px solid rgba(255,255,255,.1);
+  font-size:8.5px;color:#c3cad6;
+}
+.j-bar .sp{flex:1}
+.j-pill{padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.09);white-space:nowrap}
+.j-pill.on{background:#e8e8e8;color:#101216;font-weight:600}
+.j-shutter{width:20px;height:20px;border-radius:50%;background:#e8e8e8;display:grid;place-items:center}
+.j-shutter i{width:14px;height:14px;border-radius:50%;background:#101216;display:block}
+.j-corner{position:absolute;left:0;top:0;bottom:30px;width:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:rgba(12,14,18,.55);border-right:1px solid rgba(255,255,255,.07)}
+.j-corner i{width:5px;height:5px;border-radius:50%;background:#5b6270}
+.j-corner i.on{background:#34c38f}
+
+/* ---------- 表 ---------- */
+.tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:11px 15px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{background:#fbf9f5;font-weight:600;font-size:12.5px}
+tbody tr:last-child td{border-bottom:none}
+td.dim{color:var(--muted);width:132px}
+.col-pick{background:rgba(47,111,94,.05)}
+.kbd{font-family:'JetBrains Mono',monospace;font-size:11.5px;background:#fbf9f5;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1.5px 6px;white-space:nowrap;color:var(--ink)}
+
+/* picker */
+.picker{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:1fr 290px;gap:26px;align-items:center}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:11px;align-items:center;padding:11px 13px;border:1px solid var(--line);border-radius:11px;cursor:pointer;transition:border-color .18s,background .18s}
+.opt:hover{border-color:#cfc7b6;background:#fdfcf9}
+.opt input{accent-color:var(--accent);width:16px;height:16px;flex:0 0 16px}
+.opt .ot{font-size:14.5px;font-weight:500}
+.opt .os{font-size:12.5px;color:var(--muted)}
+.pick-side .ph{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+#pickOut{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:#fbf9f5;border:1px solid var(--line);border-radius:10px;padding:14px;min-height:150px;text-align:left;color:var(--ink-2);white-space:pre-wrap;line-height:1.7}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+
+@media (max-width:900px){
+  .concepts{grid-template-columns:1fr}
+  .picker{grid-template-columns:1fr}
+  .wrap{padding:28px 18px 56px}
+  h1{font-size:26px}
+  .bench{grid-template-columns:130px 1fr 96px;gap:9px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Round 3 · 面积优先</div>
+  <h1>把画面还给画面：三套零浪费的界面</h1>
+  <p class="lede">
+    前两轮方案的问题不在配色，在于<b>结构上就没给画面让路</b>——顶栏、底栏、常驻工具行三条永远占着高度，裁剪台收起时另一块面板的标题还照占一行。
+    这一轮把"可视区域"当成第一约束重做：只保留拍照、保存这类高频按钮，其余全部下沉到快捷键，并给每个方案配了完整键位表。
+  </p>
+</header>
+
+<section>
+  <h2>先算清楚：面积到底浪费在哪</h2>
+  <p class="sec-sub">按 1280×800 窗口实测当前 CSS 盒模型（顶栏 45px + 底栏 33px + 面板边距/标题/工具行约 100px）。</p>
+  <div class="bench-wrap">
+    <div class="bench">
+      <div class="bench-label"><b>现状</b>预览台可用面积</div>
+      <div class="bench-track"><div class="bench-fill" style="width:66%"></div></div>
+      <div class="bench-val">≈ 67.9 万 px²</div>
+    </div>
+    <div class="bench">
+      <div class="bench-label"><b>现状</b>裁剪台可用面积</div>
+      <div class="bench-track"><div class="bench-fill" style="width:66%"></div></div>
+      <div class="bench-val">≈ 67.3 万 px²</div>
+    </div>
+    <div class="bench">
+      <div class="bench-label"><b>H 极简单屏</b>整窗即画布</div>
+      <div class="bench-track"><div class="bench-fill hi" style="width:100%"></div></div>
+      <div class="bench-val"><b>+51%</b> · 102.4 万</div>
+    </div>
+    <div class="bench">
+      <div class="bench-label"><b>I 悬浮工具</b>静止态全屏</div>
+      <div class="bench-track"><div class="bench-fill hi" style="width:100%"></div></div>
+      <div class="bench-val"><b>+51%</b> · 102.4 万</div>
+    </div>
+    <div class="bench">
+      <div class="bench-label"><b>J 底部命令栏</b>画布 + 30px</div>
+      <div class="bench-track"><div class="bench-fill hi" style="width:96%"></div></div>
+      <div class="bench-val"><b>+46%</b> · 98.0 万</div>
+    </div>
+    <p class="area-note">
+      <b>关键结论</b>：三套都能拿到 46–51% 的面积，因为浪费的根源是那三条常驻条带，与视觉风格无关。
+      所以真正的选择不是"哪套好看"，而是<b>你愿意为这 50% 面积付出什么代价</b>——
+      H 付出"必须记快捷键"，I 付出"鼠标要动一下"，J 付出"顶部仍然要留一条 30px 栏"。
+    </p>
+  </div>
+</section>
+
+<section>
+  <h2>三套方案</h2>
+  <p class="sec-sub">线框图按 16:10 绘制。注意它们<b>都没有顶栏和底栏</b>——设备切换、输出目录、设置全部下沉到快捷键。</p>
+  <div class="concepts">
+
+    <article class="concept" data-key="H">
+      <div class="c-head">
+        <div class="c-tag">H</div>
+        <div>
+          <h3 class="c-title">极简单屏</h3>
+          <p class="c-origin">参考 · iOS 相机 / Halide 无边框取景</p>
+        </div>
+      </div>
+      <p class="c-desc">整个窗口就是画布。没有顶栏、没有底栏、没有常驻工具行。左上角只留一颗 6px 的摄像头状态点；画面中央在鼠标停留时浮现一枚半透明快门；底部一条快捷键提示条，<b>鼠标静止 2 秒后自动淡出</b>。</p>
+      <div class="mock">
+        <div class="veil"></div>
+        <div class="subject"></div>
+        <div class="h-dot"></div>
+        <div class="h-shutter"><i></i></div>
+        <div class="h-bar">
+          <span><b>Space</b> 拍照</span><span><b>Ctrl+S</b> 保存</span><span><b>[ ]</b> 旋转</span><span><b>1-6</b> 比例</span><span><b>?</b> 全部快捷键</span>
+        </div>
+        <div class="cursor" style="left:63%;top:38%"></div>
+        <div class="tagcap" style="bottom:46px;left:8px">鼠标静止后提示条淡出，画布占满 100%</div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>可视面积最大化，<b>+51%</b>，画面就是窗口本身</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>只有两个元素常驻：状态点与（淡出的）提示条</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>拍照态与裁剪态用同一块画布，切换时像素零损耗</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>提示条带键位，学习成本可视化，不靠背</span></li>
+      </ul>
+      <div class="tradeoff">
+        <div class="good">
+          <h4>得到</h4>
+          <ul><li>面积最大化，画面判断最准</li><li>界面零干扰，视觉最干净</li><li>实现最简单（只改 CSS 定位 + 监听按键）</li></ul>
+        </div>
+        <div class="bad">
+          <h4>要付</h4>
+          <ul><li>设备切换、输出目录这类低频操作也必须走快捷键</li><li>用户不碰鼠标时完全不知道能做什么</li><li>需要把键位表做进应用（<code>?</code> 唤出帮助层）</li></ul>
+        </div>
+      </div>
+      <div class="c-fit"><b>适合</b>：你就是唯一用户，键位已经形成肌肉记忆，愿意把提示条当成教程。</div>
+    </article>
+
+    <article class="concept" data-key="I">
+      <div class="c-head">
+        <div class="c-tag">I</div>
+        <div>
+          <h3 class="c-title">悬浮工具</h3>
+          <p class="c-origin">参考 · Figma / Photoshop 悬浮上下文条</p>
+        </div>
+      </div>
+      <p class="c-desc">画布铺满整窗，工具平时<b>不在画面上</b>：鼠标靠近右边缘时，浮出一条 40px 宽的图标竖条；指针落在竖条上时，向左展开带文字与键位提示的浮层。<b>指针离开即收起，画布回到 100%</b>。</p>
+      <div class="mock">
+        <div class="veil"></div>
+        <div class="subject"></div>
+        <div class="i-rail">
+          <span class="on">✂</span><span>⤢</span><span>↻</span><span>▣</span><span>⚙</span>
+        </div>
+        <div class="i-open">
+          <div><span>比例</span><em>1-6</em></div>
+          <div><span>旋转</span><em>[ ]</em></div>
+          <div><span>缩放</span><em>滚轮</em></div>
+          <div><span>翻转</span><em>H</em></div>
+          <div><span>复位</span><em>0</em></div>
+        </div>
+        <div class="cursor" style="left:82%;top:47%"></div>
+        <div class="tagcap" style="bottom:8px;left:8px">指针离开右侧 → 竖条与浮层一起淡出</div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>静止态 +51% 面积；<b>需要时才出现</b>，鼠标派不上用场就完全不占</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>浮层带键位提示，鼠标用户不必记快捷键</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>快捷键仍是一等公民：浮层显示的就是键位，不是并存的第二条路</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>图标竖条靠边 40px，即使展开也不切到画布中心</span></li>
+      </ul>
+      <div class="tradeoff">
+        <div class="good">
+          <h4>得到</h4>
+          <ul><li>面积与可用性兼得：静止全屏，需要时工具立刻在</li><li>不必背键位，浮层就是说明书</li><li>与现有 cropper 的浮动交互习惯一致</li></ul>
+        </div>
+        <div class="bad">
+          <h4>要付</h4>
+          <ul><li>需要 hover 触发的显隐逻辑与过渡动画</li><li>触屏/无鼠标场景浮层不出现</li><li>展开浮层时右边缘会短暂压住画面</li></ul>
+        </div>
+      </div>
+      <div class="c-fit"><b>适合</b>：既要面积，又不想让新用户面对一个"什么都不能点"的窗口。</div>
+    </article>
+
+    <article class="concept" data-key="J">
+      <div class="c-head">
+        <div class="c-tag">J</div>
+        <div>
+          <h3 class="c-title">底部命令栏</h3>
+          <p class="c-origin">参考 · 相机 App 底部操作条 / DaVinci 简配</p>
+        </div>
+      </div>
+      <p class="c-desc">画布占满，仅在底部留一条 <b>30px 的命令栏</b>：左侧是比例快捷块（9:16 常亮）、中间一枚大快门、右侧是保存与当前状态。左侧边缘一条 26px 窄条放设备切换与设置（极简图标）。<b>拍照与保存这两个高频按钮明面常驻。</b></p>
+      <div class="mock">
+        <div class="veil"></div>
+        <div class="subject"></div>
+        <div class="j-corner">
+          <i class="on"></i><i></i><i></i>
+        </div>
+        <div class="j-bar">
+          <span class="j-pill on">9:16</span><span class="j-pill">1:1</span><span class="j-pill">16:9</span>
+          <span class="sp"></span>
+          <span class="j-pill">屏幕截图</span><span class="j-pill">导入</span>
+          <span class="sp"></span>
+          <span class="j-shutter"><i></i></span>
+          <span class="sp"></span>
+          <span class="j-pill">保存</span><span style="opacity:.55">就绪</span>
+        </div>
+        <div class="tagcap" style="top:8px;right:8px">30px 底栏 + 26px 左侧窄条 = 唯一固定开销</div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>唯一固定开销 30px 底栏，<b>面积 +46%</b></span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>拍照与保存<b>明面常驻</b>——这两个是高频，不必靠记忆</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>9:16 常驻点亮，产品的竖屏属性一眼可见</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>比例从"藏在下拉里"变成"三个可点的块"，可见度质变</span></li>
+      </ul>
+      <div class="tradeoff">
+        <div class="good">
+          <h4>得到</h4>
+          <ul><li>高频操作零记忆成本，肌肉记忆直接可用</li><li>比例块与 9:16 常亮，产品辨识度最高</li><li>改动可控，保留现有大部分 DOM</li></ul>
+        </div>
+        <div class="bad">
+          <h4>要付</h4>
+          <ul><li>比 H/I 少约 5% 面积</li><li>底栏还是常驻，多窗口上下拼排时会压缩</li><li>左边缘 26px 窄条图标需要 tooltip 说明</li></ul>
+        </div>
+      </div>
+      <div class="c-fit"><b>适合</b>：想要最大面积，但也希望"拍照/保存/比例"三个最高频动作始终看得见。</div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <h2>完整键位表（三套共用）</h2>
+  <p class="sec-sub">这是"只留高频按钮 + 快捷键操作"的落地清单。现有代码已有 Space / Ctrl+S / Ctrl+O / Ctrl(按住临时反转) / 滚轮缩放，下面是补齐与规整。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>分组</th><th>键位</th><th>作用</th><th>状态</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="dim">全局 · 已有</td>
+          <td><span class="kbd">Space</span></td>
+          <td>拍照（焦点在按钮上时不劫持）</td>
+          <td><b>沿用</b></td>
+        </tr>
+        <tr>
+          <td class="dim">全局 · 已有</td>
+          <td><span class="kbd">Ctrl+S</span></td>
+          <td>保存裁剪结果</td>
+          <td><b>沿用</b></td>
+        </tr>
+        <tr>
+          <td class="dim">全局 · 已有</td>
+          <td><span class="kbd">Ctrl+O</span></td>
+          <td>打开设置窗口</td>
+          <td><b>沿用</b></td>
+        </tr>
+        <tr>
+          <td class="dim">全局 · 已有</td>
+          <td><span class="kbd">Esc</span></td>
+          <td>关闭保存预览灯箱</td>
+          <td><b>沿用</b></td>
+        </tr>
+        <tr>
+          <td class="dim">全局 · 已有</td>
+          <td><span class="kbd">Ctrl</span>（按住）</td>
+          <td>裁剪台临时在截取/拖动间反转</td>
+          <td><b>沿用</b></td>
+        </tr>
+        <tr>
+          <td class="dim">全局 · 新增</td>
+          <td><span class="kbd">Ctrl+I</span></td>
+          <td>导入本地图片</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">全局 · 新增</td>
+          <td><span class="kbd">Ctrl+Shift+S</span></td>
+          <td>屏幕截图（当前只有按钮）</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">全局 · 新增</td>
+          <td><span class="kbd">Ctrl+D</span></td>
+          <td>打开输出目录</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">全局 · 新增</td>
+          <td><span class="kbd">?</span></td>
+          <td>唤出快捷键帮助层</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">拍照态</td>
+          <td><span class="kbd">[</span> <span class="kbd">]</span></td>
+          <td>物理旋转 −90° / +90°（0→90→180→270 循环）</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">拍照态</td>
+          <td><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span></td>
+          <td>物理旋转直接设为 0° / 90° / 180° / 270°</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">拍照态</td>
+          <td><span class="kbd">M</span></td>
+          <td>镜像开关</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">裁剪态</td>
+          <td><span class="kbd">1</span>…<span class="kbd">6</span></td>
+          <td>比例：自由 / 16:9 / 4:3 / 3:4 / 1:1 / 原图</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">裁剪态</td>
+          <td><span class="kbd">+</span> <span class="kbd">−</span> <span class="kbd">滚轮</span></td>
+          <td>缩放（滚轮已有，补键盘）</td>
+          <td>部分已有</td>
+        </tr>
+        <tr>
+          <td class="dim">裁剪态</td>
+          <td><span class="kbd">0</span></td>
+          <td>复位并适应窗口</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">裁剪态</td>
+          <td><span class="kbd">[</span> <span class="kbd">]</span></td>
+          <td>画布旋转 −90° / +90°</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">裁剪态</td>
+          <td><span class="kbd">H</span></td>
+          <td>水平翻转</td>
+          <td>新增</td>
+        </tr>
+        <tr>
+          <td class="dim">裁剪态</td>
+          <td><span class="kbd">R</span></td>
+          <td>重新拍摄（回到拍照态）</td>
+          <td>新增</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pick-hint">
+    <div>
+      <h3>关于 1–4 的键位冲突</h3>
+      <p>拍照态的 1–4 是物理旋转，裁剪态的 1–6 是比例。两者互斥，不会同时出现——现有 <code>.panes.editing</code> 已经把这两种状态做成互斥的，正好可以直接复用这个判定。</p>
+    </div>
+    <div>
+      <h3>低频操作怎么办</h3>
+      <p>设备切换、输出目录、白板模式、导出倍率这些低频项全部下沉到设置窗口（<code>Ctrl+O</code>）。主界面只留"这一个窗口里你 90% 时间做的事"。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>怎么选</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>你的情况</th><th>选</th><th>一句话理由</th></tr></thead>
+      <tbody>
+        <tr><td>只有你自己用，键位记得住</td><td><b>H 极简单屏</b></td><td>面积最大，实现最省事</td></tr>
+        <tr><td>偶尔给别人演示，怕对方懵</td><td><b>I 悬浮工具</b></td><td>鼠标靠近就有工具和键位提示</td></tr>
+        <tr><td>高频动作不许靠记忆</td><td><b>J 底部命令栏</b></td><td>拍照/保存/比例明面常驻</td></tr>
+        <tr><td>想一次性把面积和易用都拿到</td><td><b>J + H 的键位表</b></td><td>J 的常驻条只留三个高频项，其余全走键位</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pick-hint">
+    <div>
+      <h3>我的主推：J + 完整键位表</h3>
+      <p>J 只留 30px 底栏（拍/存/比例三块常亮）已经能拿到 +46% 面积，补上那 18 个键位后，其余按钮就可以全部撤掉。<b>底栏同时是键位提示条</b>——不用另外做帮助层。</p>
+    </div>
+    <div>
+      <h3>如果你能接受"只有快捷键"</h3>
+      <p>选 H，把窗口彻底让给画面。前提是应用内要有一个 <code>?</code> 帮助层，且提示条能自动淡出——否则新用户会以为程序坏了。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>选一个方向</h2>
+  <p class="sec-sub">勾选后点「生成选择摘要」，把结论贴给我，我按选中的方案改 renderer 的 HTML/CSS/JS。</p>
+  <div class="picker">
+    <div class="opts" id="opts">
+      <label class="opt"><input type="radio" name="pick" value="H" checked>
+        <span><span class="ot">H · 极简单屏</span><br><span class="os">整窗即画布，零常驻控件，全靠快捷键</span></span></label>
+      <label class="opt"><input type="radio" name="pick" value="I">
+        <span><span class="ot">I · 悬浮工具</span><br><span class="os">画布全屏，鼠标靠近右缘浮出工具条</span></span></label>
+      <label class="opt"><input type="radio" name="pick" value="J">
+        <span><span class="ot">J · 底部命令栏</span><br><span class="os">30px 底栏留拍照/保存/比例，其余走键位</span></span></label>
+      <label class="opt"><input type="radio" name="pick" value="JH">
+        <span><span class="ot">J + 完整键位表</span><br><span class="os">主推：底栏兼作提示条，18 个新键位补齐</span></span></label>
+    </div>
+    <div class="pick-side">
+      <div class="ph">选择摘要（复制给 MCode）</div>
+      <div id="pickOut">尚未生成</div>
+      <button id="btnGen" style="margin-top:12px;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit">生成选择摘要</button>
+      <div class="note">也可以直接回我「选 JH」，并补充偏好（例如「保留屏幕截图按钮」「不要动 Ctrl 临时反转」）。</div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const META = {
+  H:{name:'极简单屏',ref:'iOS 相机 / Halide 无边框取景',files:['renderer/styles.css','renderer/index.html','renderer/app.js'],
+     note:'删除顶栏与底栏，整个窗口即画布；仅保留左上角摄像头状态点、鼠标停留时浮现的半透明快门、底部自动淡出的快捷键提示条；所有操作走快捷键'},
+  I:{name:'悬浮工具',ref:'Figma / Photoshop 悬浮上下文条',files:['renderer/styles.css','renderer/index.html','renderer/app.js'],
+     note:'画布铺满整窗；工具平时不占位，鼠标靠近右边缘浮出 40px 图标竖条，指针落上时向左展开带文字与键位提示的浮层，离开即收起'},
+  J:{name:'底部命令栏',ref:'相机 App 底部操作条',files:['renderer/styles.css','renderer/index.html','renderer/app.js'],
+     note:'画布占满，仅保留底部 30px 命令栏（9:16/1:1/16:9 比例块常亮、中间大快门、右侧保存与状态）与左边缘 26px 窄条（设备切换、设置）'},
+  JH:{name:'底部命令栏 + 完整键位表',ref:'相机 App 底部操作条 + 完整快捷键',files:['renderer/styles.css','renderer/index.html','renderer/app.js'],
+     note:'J 的布局，补齐 18 个新键位（Ctrl+I 导入、Ctrl+Shift+S 截图、Ctrl+D 输出目录、? 帮助、[ ] 旋转、M 镜像、1-6 比例、0 复位、H 翻转、R 重拍、+ - 缩放）；底栏兼作键位提示条，撤掉其余所有按钮'}
+};
+function gen(){
+  const v = document.querySelector('input[name="pick"]:checked').value;
+  const m = META[v];
+  const text =
+`UI 方案选择：${v} · ${m.name}
+参考风格：${m.ref}
+涉及文件：${m.files.join('、')}
+改造要点：${m.note}
+硬约束：最大化可视区域，只保留高频按钮，低频操作全部下沉到快捷键。
+保留现有快捷键：Space 拍照、Ctrl+S 保存、Ctrl+O 设置、Esc 关预览、按住 Ctrl 临时反转模式、滚轮缩放。
+不动业务逻辑与设置窗口结构。`;
+  document.getElementById('pickOut').textContent = text;
+  document.querySelectorAll('.concept').forEach(c=>c.classList.toggle('picked', c.dataset.key===v));
+}
+document.getElementById('btnGen').addEventListener('click', gen);
+document.getElementById('opts').addEventListener('change', gen);
+gen();
+</script>
+</body>
+</html>

@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>垂直摄像头工作室 · UI 方案选型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f7f5f0;
+  --card:#ffffff;
+  --line:#e9e3d6;
+  --line-soft:#f0ebe0;
+  --ink:#14171e;
+  --ink-2:#3a4256;
+  --muted:#7c7a72;
+  --accent:#2f6f5e;
+  --accent-soft:rgba(47,111,94,.09);
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Outfit','Microsoft YaHei','PingFang SC',sans-serif;
+  font-size:15px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:40px 28px 72px}
+
+header.top{margin-bottom:36px}
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:12px;
+}
+h1{
+  font-size:32px;line-height:1.25;margin:0 0 10px;font-weight:600;letter-spacing:-.01em;
+}
+.lede{color:var(--ink-2);max-width:640px;margin:0;font-size:15px}
+
+.legend{
+  display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:20px;
+  padding-top:16px;border-top:1px solid var(--line);
+  font-size:13px;color:var(--muted);
+}
+.legend b{color:var(--ink);font-weight:500}
+
+h2{
+  font-size:23px;margin:0 0 6px;font-weight:600;letter-spacing:-.005em;
+}
+.sec-sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+section{margin-top:48px}
+
+/* ---------- concept grid ---------- */
+.concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.concept{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.04);
+  transition:transform .2s,box-shadow .2s,border-color .2s;
+  display:flex;flex-direction:column;
+}
+.concept:hover{transform:translateY(-3px);box-shadow:0 8px 22px -6px rgba(0,0,0,.10)}
+.concept.picked{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.c-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.c-tag{
+  font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;
+  width:30px;height:30px;flex:0 0 30px;border-radius:9px;
+  background:var(--accent);color:#fff;display:grid;place-items:center;
+}
+.c-title{font-size:17px;font-weight:600;margin:0;line-height:1.35}
+.c-origin{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.c-desc{font-size:13.5px;color:var(--ink-2);margin:0 0 14px}
+
+/* ---------- mockup window ---------- */
+.mock{
+  border-radius:12px;overflow:hidden;border:1px solid rgba(0,0,0,.14);
+  aspect-ratio:16/10;display:flex;flex-direction:column;
+  font-size:9.5px;line-height:1.35;position:relative;
+}
+.mock .bar{
+  display:flex;align-items:center;gap:6px;padding:6px 9px;font-size:9px;flex:0 0 auto;
+}
+.mock .bar .sp{flex:1}
+.mock .body{flex:1;display:flex;min-height:0}
+.mock .stage{
+  position:relative;display:grid;place-items:center;overflow:hidden;
+}
+.mock .stage .frame{
+  border:1px dashed rgba(255,255,255,.35);border-radius:3px;
+}
+.mock .stage .subject{
+  width:34%;height:52%;border-radius:6px;opacity:.55;
+}
+.mock .panel{padding:8px;display:flex;flex-direction:column;gap:6px}
+.mock .row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.mock .pill{
+  border-radius:4px;padding:2.5px 6px;font-size:8.5px;white-space:nowrap;
+}
+.mock .rail{
+  display:flex;flex-direction:column;align-items:center;gap:6px;padding:7px 0;
+}
+.mock .sq{
+  width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:9px;
+}
+.mock .foot{
+  padding:4px 9px;font-size:8.5px;display:flex;gap:8px;align-items:center;flex:0 0 auto;
+}
+.mock .shutter{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+}
+.mock .shutter i{display:block;width:24px;height:24px;border-radius:50%;background:#fff}
+.mock .grip{width:26px;height:4px;border-radius:2px;background:rgba(255,255,255,.4)}
+.mock .slider{
+  flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.18);position:relative;
+}
+.mock .slider::after{
+  content:'';position:absolute;left:58%;top:-2px;width:7px;height:7px;border-radius:50%;
+  background:#fff;
+}
+.mock .steps{display:flex;align-items:center;gap:4px;font-size:8.5px}
+.mock .steps span{padding:2px 7px;border-radius:99px}
+.mock .safe{
+  position:absolute;inset:8% 22%;border:1px solid rgba(255,255,255,.3);border-radius:3px;
+}
+.mock .safe::before,.mock::after{}
+.mock .tagline{
+  position:absolute;top:6px;left:8px;font-size:8px;padding:2px 6px;border-radius:99px;
+}
+
+/* theme A — iOS minimal */
+.t-a{background:#0d0d10;color:#f2f2f5}
+.t-a .bar{background:rgba(255,255,255,.06);backdrop-filter:blur(8px)}
+.t-a .stage{flex:1;background:linear-gradient(160deg,#1c1c22,#0b0b0e)}
+.t-a .panel{width:112px;background:rgba(255,255,255,.07);backdrop-filter:blur(10px)}
+.t-a .pill{background:rgba(255,255,255,.13);color:#e9e9ef}
+.t-a .pill.on{background:#0a84ff;color:#fff}
+.t-a .sq{background:rgba(255,255,255,.12);color:#e9e9ef}
+.t-a .sq.on{background:#0a84ff;color:#fff}
+.t-a .foot{background:rgba(255,255,255,.05)}
+.t-a .grip{background:rgba(255,255,255,.55)}
+
+/* theme B — One UI pro side rail */
+.t-b{background:#101215;color:#e6e8ec}
+.t-b .bar{background:#181b20;border-bottom:1px solid #262a31}
+.t-b .stage{flex:1;background:#0a0c0f}
+.t-b .rail{width:30px;background:#181b20;border-right:1px solid #262a31}
+.t-b .panel{flex:1;background:#14161a}
+.t-b .pill{background:#23262c;color:#c6cad2}
+.t-b .pill.on{background:#8ab4f8;color:#0b1020}
+.t-b .sq{background:#23262c;color:#c6cad2}
+.t-b .sq.on{background:#8ab4f8;color:#0b1020}
+.t-b .foot{background:#181b20;border-top:1px solid #262a31;color:#9aa1ad}
+
+/* theme C — creator flow */
+.t-c{background:#0b1214;color:#e6f3f5}
+.t-c .bar{background:#0e171a;border-bottom:1px solid #17262a}
+.t-c .stage{flex:1;background:linear-gradient(165deg,#12262b,#080f11)}
+.t-c .panel{width:104px;background:#0e171a;border-left:1px solid #17262a}
+.t-c .pill{background:#14272b;color:#9fd3da}
+.t-c .pill.on{background:#22d3ee;color:#06222a;font-weight:600}
+.t-c .sq{background:#14272b;color:#9fd3da}
+.t-c .sq.on{background:#22d3ee;color:#06222a}
+.t-c .foot{background:#0e171a;border-top:1px solid #17262a;color:#7fa5ac}
+.t-c .shutter{border:2px solid #22d3ee}
+.t-c .shutter i{background:#22d3ee;width:22px;height:22px}
+
+/* theme 0 — current app */
+.t-cur{background:#12141a;color:#e7eaf2}
+.t-cur .bar{background:#1a1d26;border-bottom:1px solid #262b38}
+.t-cur .stage{flex:1;background:#0c0e13}
+.t-cur .rail{width:30px;background:#1a1d26;border:1px solid #262b38}
+.t-cur .pill{background:#232836;color:#e7eaf2;border:1px solid #262b38;font-size:8px}
+.t-cur .pill.on{background:#4c8dff;border-color:#4c8dff;color:#fff}
+.t-cur .sq{background:#232836;color:#e7eaf2;border:1px solid #262b38}
+.t-cur .foot{background:#1a1d26;border-top:1px solid #262b38;color:#8b93a7}
+.t-cur .vtext{
+  writing-mode:vertical-rl;letter-spacing:2px;font-size:8px;color:#8b93a7;
+}
+.t-cur .dot{width:6px;height:6px;border-radius:50%;background:#4c8dff;box-shadow:0 0 6px #4c8dff}
+
+/* theme D — studio dense */
+.t-d{background:#0e1116;color:#dfe4ec}
+.t-d .bar{background:#151a21;border-bottom:1px solid #212833}
+.t-d .stage{flex:1;background:#080a0d}
+.t-d .panel{flex:1;background:#12171e}
+.t-d .pill{background:#1d232c;color:#aeb7c4;border:1px solid #262e39}
+.t-d .pill.on{background:#f0a23c;border-color:#f0a23c;color:#1a1206;font-weight:600}
+.t-d .sq{background:#1d232c;color:#aeb7c4}
+.t-d .sq.on{background:#f0a23c;color:#1a1206}
+.t-d .foot{background:#151a21;border-top:1px solid #212833;color:#8b93a1;font-family:'JetBrains Mono',monospace}
+
+/* ---------- current-audit section ---------- */
+.now-grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:start}
+.now-note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.now-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.now-col h3{
+  font-size:14px;font-weight:600;margin:0 0 12px;display:flex;align-items:center;gap:7px;
+}
+.now-col.pro h3{color:#2f6f5e}
+.now-col.con h3{color:#b06367}
+.now-col h3 svg{width:15px;height:15px}
+.now-col ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.now-col li{
+  font-size:13px;color:var(--ink-2);padding-left:13px;border-left:2px solid var(--line);
+  line-height:1.55;
+}
+.now-col.pro li{border-left-color:rgba(47,111,94,.35)}
+.now-col.con li{border-left-color:rgba(176,99,103,.35)}
+.now-col li b{color:var(--ink);font-weight:600}
+code{
+  font-family:'JetBrains Mono',monospace;font-size:12px;background:#fbf9f5;
+  border:1px solid var(--line);border-radius:5px;padding:1px 5px;
+}
+
+/* ---------- feature list ---------- */
+.c-feats{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:7px}
+.c-feats li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--ink-2)}
+.c-feats svg{flex:0 0 15px;margin-top:3px;color:var(--accent)}
+.c-fit{
+  margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);
+  font-size:12.5px;color:var(--muted);
+}
+.c-fit b{color:var(--ink-2);font-weight:500}
+
+/* ---------- comparison table ---------- */
+.tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{background:#fbf9f5;font-weight:600;font-size:12.5px;color:var(--ink);letter-spacing:.02em}
+tbody tr:last-child td{border-bottom:none}
+td.dim{color:var(--muted);width:150px}
+.col-pick{background:rgba(47,111,94,.05)}
+td b{font-weight:600}
+
+/* ---------- picker ---------- */
+.picker{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;display:grid;grid-template-columns:1fr 260px;gap:26px;align-items:center;
+}
+.opts{display:grid;gap:10px}
+.opt{
+  display:flex;gap:11px;align-items:center;padding:11px 13px;border:1px solid var(--line);
+  border-radius:11px;cursor:pointer;transition:border-color .18s,background .18s;
+}
+.opt:hover{border-color:#cfc7b6;background:#fdfcf9}
+.opt input{accent-color:var(--accent);width:16px;height:16px;flex:0 0 16px}
+.opt .ot{font-size:14.5px;font-weight:500}
+.opt .os{font-size:12.5px;color:var(--muted)}
+.pick-side{text-align:right}
+.pick-side .ph{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+#pickOut{
+  font-family:'JetBrains Mono',monospace;font-size:13px;background:#fbf9f5;
+  border:1px solid var(--line);border-radius:10px;padding:14px;min-height:96px;
+  text-align:left;color:var(--ink-2);white-space:pre-wrap;line-height:1.7;
+}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+
+.pick-hint{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.pick-hint h3{font-size:14.5px;margin:0 0 6px;font-weight:600}
+.pick-hint p{margin:0;font-size:13.5px;color:var(--ink-2)}
+.pick-hint>div{
+  background:rgba(47,111,94,.05);border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+}
+
+@media (max-width:900px){
+  .concepts{grid-template-columns:1fr}
+  .now-grid{grid-template-columns:1fr}
+  .now-cols{grid-template-columns:1fr}
+  .pick-hint{grid-template-columns:1fr}
+  .picker{grid-template-columns:1fr}
+  .pick-side{text-align:left}
+  .wrap{padding:28px 18px 56px}
+  h1{font-size:26px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Vertical Cam Studio · UI 选型</div>
+  <h1>四套界面方向，从手机相机到专业工作台</h1>
+  <p class="lede">
+    全部方案都覆盖现有功能：设备切换、实时预览、物理旋转校正、镜像、拍照 / 屏幕截图 / 导入图片、裁剪缩放旋转、比例锁定、保存到文件夹。
+    差异只在信息密度、视觉语言和操作重心。下方每个线框图都按真实窗口比例绘制，可直接对比。
+  </p>
+  <div class="legend">
+    <span><b>参考来源</b> iOS 26 Camera · One UI 7 Camera · 剪映/CapCut · OBS / 达芬奇工作台</span>
+    <span><b>共同底座</b> Electron + 原生 HTML/CSS，无新依赖</span>
+  </div>
+</header>
+
+<section>
+  <h2>先看现状 · 当前界面的自评</h2>
+  <p class="sec-sub">这是今天代码里 <code>renderer/index.html</code> + <code>styles.css</code> 的实际形态，不是想象稿。</p>
+
+  <div class="now-grid">
+    <div>
+      <div class="mock t-cur">
+        <div class="bar">
+          <span class="dot"></span>
+          <span style="opacity:.8">垂直摄像头工作室</span>
+          <span class="sp"></span>
+          <span class="pill">摄像头 ▾</span>
+          <span class="pill">刷新</span>
+          <span class="pill">未启动</span>
+          <span class="pill">设置…</span>
+          <span class="pill">－ □ ×</span>
+        </div>
+        <div class="body">
+          <div class="stage">
+            <div class="subject" style="background:#2f3542"></div>
+            <div class="tagline" style="background:rgba(0,0,0,.4)">点击「刷新」选择摄像头</div>
+          </div>
+          <div class="rail"><div class="vtext">裁剪 / 缩放 / 旋转</div><span style="color:#4c8dff">‹</span></div>
+        </div>
+        <div class="foot">
+          <span style="opacity:.75">物理旋转校正</span>
+          <span class="pill on">0°</span><span class="pill">90°</span><span class="pill">180°</span><span class="pill">270°</span>
+          <span style="opacity:.75">画面</span>
+          <span class="pill">镜像</span>
+          <span class="pill on" style="background:#4c8dff;border-color:#4c8dff;color:#fff">拍照</span>
+          <span class="pill">屏幕截图</span><span class="pill">导入图片</span>
+        </div>
+      </div>
+      <p class="now-note">截图态：左预览 + 右 72px 竖排折叠栏；工具全在底部一行，拍照态与裁剪态左右互换。</p>
+    </div>
+
+    <div class="now-cols">
+      <div class="now-col pro">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>做对了什么</h3>
+        <ul>
+          <li><b>双栏自动互换</b>：拍照态预览占主区、裁剪台收成窄栏；拍完自动翻转成裁剪态。零点击完成工作区切换，这是最聪明的一点。</li>
+          <li><b>全部功能零浮层直达</b>：旋转校正、比例、缩放、保存全在一屏内，不藏菜单、不弹窗，熟练后极快。</li>
+          <li><b>快捷键体系完整</b>：空格拍照、Ctrl+S 保存、Ctrl+O 设置、Esc 关预览，鼠标键盘都能用。</li>
+          <li><b>折叠栏竖排文字</b>：不占用横向空间，且明确写出这块面板是干嘛的。</li>
+          <li><b>模式徽标 + Ctrl 临时反转</b>：截取/拖动两种手感都照顾到了，且不占工具栏位置。</li>
+          <li><b>保存反馈闭环</b>：右下缩略图 + 灯箱放大 + 5 秒自动消失 + 悬停暂停。</li>
+          <li><b>暗色底</b>：判断画面颜色/白板对比度时更接近真实观感，专业影像工具本就该如此。</li>
+        </ul>
+      </div>
+      <div class="now-col con">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>哪里在拖后腿</h3>
+        <ul>
+          <li><b>没有视觉焦点</b>：「拍照」是和「镜像」「刷新」同尺寸的普通按钮。拍照是主任务，却不像主任务——这是最该改的一点。</li>
+          <li><b>控件权重不分级</b>：0/90/180/270、＋/－、↺/↻、翻转、比例全部等大等重平铺，眼睛找不到起点。</li>
+          <li><b>底部一行太长</b>：工具挤在一行靠 <code>flex-wrap</code> 换行，窗口稍窄就折行错位。</li>
+          <li><b>比例是一个原生 select</b>：其他都是按钮，只有它是下拉，9:16 这个核心选项被埋在下拉里、藏得最深。</li>
+          <li><b>状态信息弱</b>：底部状态栏只有「就绪」两个字，输出目录、保存计数、快捷键都不在视野内。</li>
+          <li><b>模式切换有学习成本</b>：「点徽标固定 / 按住 Ctrl 临时反向」是聪明设计，但第一次用未必发现得了。</li>
+          <li><b>蓝色偏软件</b>：#4c8dff 的蓝是通用工具色，和「拍摄」这件事没有情绪关联。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>方案 A · 极简取景台</h2>
+  <p class="sec-sub">参考 iOS 26 相机：预览占满画面，工具以半透明浮层按需浮出。</p>
+  <div class="concepts">
+
+    <article class="concept" data-key="A">
+      <div class="c-head">
+        <div class="c-tag">A</div>
+        <div>
+          <h3 class="c-title">极简取景台</h3>
+          <p class="c-origin">参考 · iOS 26 Camera / Apple 设计语言</p>
+        </div>
+      </div>
+      <p class="c-desc">顶栏几乎清空，预览占据绝对主体；所有次级操作收进底部一条毛玻璃工具条，裁剪面板从右侧滑出覆盖，不挤压画面。</p>
+      <div class="mock t-a">
+        <div class="bar">
+          <span style="opacity:.55">垂直摄像头工作室</span>
+          <span class="sp"></span>
+          <span class="pill">FaceTime HD</span>
+          <span class="pill" style="background:#34c38f;color:#06231a">● 实时</span>
+          <span class="pill">设置</span>
+          <span class="pill">－ □ ×</span>
+        </div>
+        <div class="body">
+          <div class="stage">
+            <div class="subject" style="background:#3a4a63"></div>
+            <div class="frame" style="width:26%;height:46%"></div>
+            <div class="tagline" style="background:rgba(0,0,0,.45)">9:16 构图提示</div>
+          </div>
+          <div class="panel">
+            <div class="row"><span class="pill on">✂ 截取</span><span class="pill">比例 9:16</span></div>
+            <div style="font-size:8.5px;opacity:.6">裁剪工具</div>
+            <div class="row"><span class="pill">复位</span><span class="pill">－</span><span class="pill">＋</span></div>
+            <div class="row"><span class="pill">↺90</span><span class="pill">↻90</span><span class="pill">翻转</span></div>
+            <div style="flex:1"></div>
+            <div class="row"><span class="pill" style="background:#0a84ff;color:#fff">保存</span></div>
+          </div>
+        </div>
+        <div class="foot">
+          <span style="width:26px"></span>
+          <span class="pill">0°</span><span class="pill">90°</span><span class="pill">180°</span><span class="pill">270°</span>
+          <span style="width:12px"></span>
+          <span class="pill">镜像</span>
+          <span class="pill">屏幕截图</span><span class="pill">导入</span>
+          <span class="sp"></span>
+          <div class="shutter"><i></i></div>
+          <span class="sp"></span>
+        </div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>预览面积最大，拍照对象一眼可见，直播/会议场景友好</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>大圆快门按钮居中，符合肌肉记忆</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>次级功能默认隐藏，界面最干净</span></li>
+      </ul>
+      <div class="c-fit"><b>代价</b>：功能藏得深，新手找不到旋转与比例；浮层在窄窗口下容易遮挡画面。</div>
+    </article>
+
+    <article class="concept" data-key="B">
+      <div class="c-head">
+        <div class="c-tag">B</div>
+        <div>
+          <h3 class="c-title">专业控制台</h3>
+          <p class="c-origin">参考 · Samsung One UI 7 相机 / OBS</p>
+        </div>
+      </div>
+      <p class="c-desc">左侧竖排图标工具栏切换工具模块，右侧参数面板常驻分组显示滑块与选项，所有参数可见可调——为“摆正画面 + 精确出图”而设计。</p>
+      <div class="mock t-b">
+        <div class="bar">
+          <span style="opacity:.75">垂直摄像头工作室</span>
+          <span class="pill on">FaceTime HD</span>
+          <span class="pill">刷新</span>
+          <span class="pill">● 实时</span>
+          <span class="pill">设置</span>
+          <span class="sp"></span>
+          <span class="pill">－ □ ×</span>
+        </div>
+        <div class="body">
+          <div class="stage">
+            <div class="subject" style="background:#3b4350"></div>
+            <div class="frame" style="width:28%;height:50%"></div>
+          </div>
+          <div class="rail">
+            <div class="sq on">✂</div>
+            <div class="sq">⤢</div>
+            <div class="sq">↻</div>
+            <div class="sq">▣</div>
+            <div class="sq">⚙</div>
+          </div>
+          <div class="panel">
+            <div style="font-size:9px;font-weight:600">裁剪与比例</div>
+            <div class="row"><span class="pill on">9:16</span><span class="pill">1:1</span><span class="pill">16:9</span><span class="pill">自由</span></div>
+            <div style="font-size:8.5px;opacity:.55">缩放 120%</div>
+            <div class="slider"></div>
+            <div style="font-size:8.5px;opacity:.55">旋转 0°</div>
+            <div class="slider" style="--p:22%"></div>
+            <div style="font-size:8.5px;opacity:.55">水平翻转</div>
+            <div class="row"><span class="pill on">开</span><span class="pill">关</span></div>
+            <div style="font-size:8.5px;opacity:.55">输出</div>
+            <div class="row"><span class="pill">PNG</span><span class="pill">JPG</span><span class="pill">原始</span></div>
+            <div style="flex:1"></div>
+            <div class="row"><span class="pill on" style="background:#8ab4f8;color:#0b1020">保存到文件夹</span></div>
+          </div>
+        </div>
+        <div class="foot"><span>就绪 · 已保存 3 张</span><span class="sp"></span><span>Ctrl+S 保存</span><span>空格 拍照</span></div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>参数全部外露，调旋转/比例/翻转无需展开隐藏菜单</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>竖排图标栏节省横向空间，窄窗口也不挤压</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>底部状态栏显示快捷键与保存计数</span></li>
+      </ul>
+      <div class="c-fit"><b>代价</b>：视觉偏冷硬专业，非摄影用户会有距离感；控件密度高。</div>
+    </article>
+
+    <article class="concept" data-key="C">
+      <div class="c-head">
+        <div class="c-tag">C</div>
+        <div>
+          <h3 class="c-title">创作向导流</h3>
+          <p class="c-origin">参考 · 剪映 / CapCut 竖屏创作流</p>
+        </div>
+      </div>
+      <p class="c-desc">顶部三步指示（拍摄 → 裁剪 → 保存），中间 9:16 竖构图安全框常驻，底部一排来源切换 + 青色主按钮，直击“竖屏出片”这一核心用途。</p>
+      <div class="mock t-c">
+        <div class="bar">
+          <span class="steps">
+            <span style="background:#22d3ee;color:#06222a">1 拍摄</span>
+            <span style="background:#14272b">2 裁剪</span>
+            <span style="background:#14272b">3 保存</span>
+          </span>
+          <span class="sp"></span>
+          <span class="pill on">FaceTime HD</span>
+          <span class="pill">－ □ ×</span>
+        </div>
+        <div class="body">
+          <div class="stage">
+            <div class="safe"></div>
+            <div class="subject" style="background:#3f5b60"></div>
+            <div class="tagline" style="background:rgba(34,211,238,.18);color:#7fe6f6">9:16 安全框</div>
+          </div>
+          <div class="panel">
+            <div style="font-size:9px;font-weight:600;color:#7fe6f6">竖屏比例</div>
+            <div class="row"><span class="pill on">9:16</span><span class="pill">4:3</span><span class="pill">1:1</span></div>
+            <div style="font-size:9px;font-weight:600;color:#7fe6f6;margin-top:2px">校准</div>
+            <div class="row"><span class="pill on">0°</span><span class="pill">90°</span><span class="pill">180°</span><span class="pill">270°</span></div>
+            <div class="row"><span class="pill">镜像</span></div>
+            <div style="flex:1"></div>
+            <div class="row"><span class="pill on" style="background:#22d3ee;color:#06222a">保存</span></div>
+          </div>
+        </div>
+        <div class="foot">
+          <span class="pill">拍照</span>
+          <span class="pill">屏幕截图</span>
+          <span class="pill">导入图片</span>
+          <span class="sp"></span>
+          <div class="shutter"><i></i></div>
+          <span class="sp"></span>
+        </div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>竖屏安全框 + 比例一键切换，直击产品核心价值</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>分步引导降低首次使用门槛</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>青色高饱和主按钮，视觉现代、识别度强</span></li>
+      </ul>
+      <div class="c-fit"><b>代价</b>：步骤条在“连续拍很多张”时反而是阻碍；青色在暗背景上更刺眼。</div>
+    </article>
+
+    <article class="concept" data-key="D">
+      <div class="c-head">
+        <div class="c-tag">D</div>
+        <div>
+          <h3 class="c-title">工作台精修版</h3>
+          <p class="c-origin">参考 · OBS / 达芬奇工作台 + 现有界面演进</p>
+        </div>
+      </div>
+      <p class="c-desc">保留现有双栏骨架与全部功能，只做视觉与信息层级升级：中性深灰底、单一琥珀强调色、工具按流程分组、快捷键直接标在按钮上。</p>
+      <div class="mock t-d">
+        <div class="bar">
+          <span style="opacity:.8">垂直摄像头工作室</span>
+          <span class="sp"></span>
+          <span class="pill">FaceTime HD ▾</span>
+          <span class="pill">刷新</span>
+          <span class="pill on">● 实时</span>
+          <span class="pill">设置</span>
+          <span class="pill">－ □ ×</span>
+        </div>
+        <div class="body">
+          <div class="stage">
+            <div class="subject" style="background:#4a3f36"></div>
+            <div class="frame" style="width:24%;height:44%"></div>
+            <div class="tagline" style="background:rgba(240,162,60,.18);color:#f5c07c">预览 1280×720</div>
+          </div>
+          <div class="panel">
+            <div class="row" style="gap:4px">
+              <span class="pill on">截取</span><span class="pill">拖动</span><span class="pill">复位</span>
+            </div>
+            <div class="row" style="gap:4px"><span class="pill">－</span><span class="pill">＋</span><span class="pill">↺90</span><span class="pill">↻90</span><span class="pill">翻转</span></div>
+            <div class="row" style="gap:4px"><span class="pill on">9:16</span><span class="pill">1:1</span><span class="pill">16:9</span><span class="pill">原图</span></div>
+            <div style="flex:1"></div>
+            <div class="row" style="gap:4px"><span class="pill">打开目录</span><span class="pill on">保存 Ctrl+S</span></div>
+          </div>
+        </div>
+        <div class="foot"><span>就绪</span><span class="sp"></span><span>输出 D:\Shots</span><span>空格=拍照</span></div>
+      </div>
+      <ul class="c-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>改动量最小，现有交互与快捷键全部保留</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>琥珀强调色替代现有蓝，暖调更适合图像内容判断</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>按钮上直接标注快捷键，减少记忆负担</span></li>
+      </ul>
+      <div class="c-fit"><b>代价</b>：形态最保守，视觉上与“专业感”仍有距离；双栏在 1366×768 下偏挤。</div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <h2>横向对比</h2>
+  <p class="sec-sub">改动量按现有 renderer/styles.css 与 index.html 重写难度粗估。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>维度</th>
+          <th class="col-pick">现状</th>
+          <th>A 极简取景台</th>
+          <th>B 专业控制台</th>
+          <th>C 创作向导流</th>
+          <th>D 工作台精修版</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="dim">视觉风格</td>
+          <td class="col-pick">深蓝 / 通用工具</td>
+          <td>玻璃拟态 / 留白</td>
+          <td>冷灰 / 专业仪表</td>
+          <td>青色 / 消费级潮流</td>
+          <td>中性深灰 / 工具感</td>
+        </tr>
+        <tr>
+          <td class="dim">信息密度</td>
+          <td class="col-pick">中高</td>
+          <td>低</td>
+          <td>高</td>
+          <td>中低</td>
+          <td>中高</td>
+        </tr>
+        <tr>
+          <td class="dim">预览占比</td>
+          <td class="col-pick">约 50%</td>
+          <td>约 80%</td>
+          <td>约 45%</td>
+          <td>约 65%</td>
+          <td>约 50%</td>
+        </tr>
+        <tr>
+          <td class="dim">主按钮权重</td>
+          <td class="col-pick"><b>弱</b>（拍照与镜像同尺寸）</td>
+          <td><b>最强</b>（大圆快门）</td>
+          <td>中</td>
+          <td>强</td>
+          <td>强</td>
+        </tr>
+        <tr>
+          <td class="dim">新手上手</td>
+          <td class="col-pick">一般</td>
+          <td><b>容易</b>（拍照一眼会）</td>
+          <td>一般（需读图标）</td>
+          <td><b>容易</b>（分步引导）</td>
+          <td>一般</td>
+        </tr>
+        <tr>
+          <td class="dim">进阶操作</td>
+          <td class="col-pick">中等偏强</td>
+          <td>偏弱（藏得深）</td>
+          <td><b>最强</b></td>
+          <td>中等</td>
+          <td>中等偏强</td>
+        </tr>
+        <tr>
+          <td class="dim">批量连续拍照</td>
+          <td class="col-pick">流畅</td>
+          <td>流畅</td>
+          <td>一般</td>
+          <td>受步骤条影响</td>
+          <td>流畅</td>
+        </tr>
+        <tr>
+          <td class="dim">保留现状双栏互换</td>
+          <td class="col-pick">—</td>
+          <td>否（改单一大预览）</td>
+          <td>否（改三栏）</td>
+          <td>部分保留</td>
+          <td><b>完全保留</b></td>
+        </tr>
+        <tr>
+          <td class="dim">实现改动量</td>
+          <td class="col-pick">—</td>
+          <td>中（重写布局 + 浮层）</td>
+          <td>大（新增侧栏与滑块组件）</td>
+          <td>中（新增步骤条与安全框）</td>
+          <td><b>小</b>（仅样式与分组）</td>
+        </tr>
+        <tr>
+          <td class="dim">适合的定位</td>
+          <td class="col-pick">现状定位已够用</td>
+          <td>会议 / 直播常驻窗口</td>
+          <td>专业出图工作台</td>
+          <td>竖屏内容创作</td>
+          <td>通用桌面小工具</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>取舍结论</h2>
+  <p class="sec-sub">现状并不差。四个方案各有真本事，但只有一个是"换"，其余三个是"重做"。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>方案</th><th>相对现状真正多出来的东西</th><th>相对现状丢掉的东西</th><th>结论</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>A 极简</b></td>
+          <td>大预览占比、单一快门焦点、悬浮工具条</td>
+          <td>双栏互换、参数同屏可见性</td>
+          <td>偏体验升级，不适合以"快速出图"为主的场景</td>
+        </tr>
+        <tr>
+          <td><b>B 专业</b></td>
+          <td>参数常驻、输出格式与倍率上主界面、比例可视化</td>
+          <td>双栏互换的轻盈感、顶栏简洁度</td>
+          <td>功能最强，但和你"轻量小工具"的定位有偏差</td>
+        </tr>
+        <tr>
+          <td><b>C 向导</b></td>
+          <td>9:16 安全框引导、三步流程、比例一键横排</td>
+          <td>连续采集的顺畅度、克制的专业感</td>
+          <td>最能强化产品特色——竖屏取景是本 App 的看家本领</td>
+        </tr>
+        <tr>
+          <td><b>D 精修</b></td>
+          <td>主次分级、快捷键上标、状态栏信息增强、暖强调色</td>
+          <td>基本什么都没丢</td>
+          <td><b>性价比最高：把现状的三个真短板（无焦点/无分级/状态弱）一次补齐</b></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pick-hint">
+    <div>
+      <h3>推荐组合：D 打底 + C 的比例可视化</h3>
+      <p>现状的双栏互换是资产，不要丢；D 负责视觉与信息层级；再把 9:16 从原生下拉里提到表面、做成几个可点的比例块并叠一个安全框——这一步改动极小，但让产品一眼就能看懂「这工具是干竖屏的」。</p>
+    </div>
+    <div>
+      <h3>如果只做一件事</h3>
+      <p>把「拍照」按钮换成一枚大号主按钮，其余保持不变。视觉焦点一立起来，整个界面的"拍摄感"立刻就对了，成本几乎为零。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>选一个方向</h2>
+  <p class="sec-sub">勾选后点「生成选择摘要」，把结论直接贴给我，我按选中方案改 styles.css 与 index.html。</p>
+  <div class="picker">
+    <div class="opts" id="opts">
+      <label class="opt"><input type="radio" name="pick" value="A" checked>
+        <span><span class="ot">A · 极简取景台</span><br><span class="os">大预览 + 玻璃浮层，拍照优先</span></span></label>
+      <label class="opt"><input type="radio" name="pick" value="B">
+        <span><span class="ot">B · 专业控制台</span><br><span class="os">侧栏 + 常驻参数面板，精确控制</span></span></label>
+      <label class="opt"><input type="radio" name="pick" value="C">
+        <span><span class="ot">C · 创作向导流</span><br><span class="os">9:16 安全框 + 三步引导，竖屏出片</span></span></label>
+      <label class="opt"><input type="radio" name="pick" value="D">
+        <span><span class="ot">D · 工作台精修版</span><br><span class="os">保留现有骨架，改动最小、见效最快</span></span></label>
+    </div>
+    <div class="pick-side">
+      <div class="ph">选择摘要（复制给 MCode）</div>
+      <div id="pickOut">尚未生成</div>
+      <button class="btn" id="btnGen" style="margin-top:12px;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit">生成选择摘要</button>
+      <div class="note">也可直接回我「选 B」并补充偏好（如「要深色」「别动快捷键」）。</div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const META = {
+  A:{name:'极简取景台',ref:'iOS 26 Camera',files:['renderer/styles.css','renderer/index.html'],note:'重排为单一大预览 + 底部毛玻璃工具条，裁剪面板改为右侧滑出浮层，弱化顶栏按钮'},
+  B:{name:'专业控制台',ref:'One UI 7 / OBS',files:['renderer/styles.css','renderer/index.html','renderer/app.js'],note:'新增左侧竖排图标工具栏与右侧常驻参数面板（比例、缩放、旋转、翻转、输出格式），底部状态栏显示快捷键'},
+  C:{name:'创作向导流',ref:'剪映 / CapCut',files:['renderer/styles.css','renderer/index.html','renderer/app.js'],note:'新增顶部三步指示条、9:16 安全框覆盖层、青色强调主题与底部来源切换栏，快捷键与功能保留'},
+  D:{name:'工作台精修版',ref:'OBS / 达芬奇工作台',files:['renderer/styles.css'],note:'保持现有双栏 DOM 结构不变，仅调整配色为中性深灰 + 琥珀强调、重排工具分组、把快捷键标注到按钮上、收紧间距'}
+};
+function gen(){
+  const v = document.querySelector('input[name="pick"]:checked').value;
+  const m = META[v];
+  const text =
+`UI 方案选择：${v} · ${m.name}
+参考风格：${m.ref}
+涉及文件：${m.files.join('、')}
+改造要点：${m.note}
+要求：保留现有全部功能与快捷键（空格拍照 / Ctrl+S 保存），只做界面层改动，不改业务逻辑。`;
+  const out = document.getElementById('pickOut');
+  out.textContent = text;
+  document.querySelectorAll('.concept').forEach(c=>c.classList.toggle('picked', c.dataset.key===v));
+}
+document.getElementById('btnGen').addEventListener('click', gen);
+document.getElementById('opts').addEventListener('change', gen);
+gen();
+</script>
+</body>
+</html>

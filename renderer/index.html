@@ -8,21 +8,29 @@
   <link rel="stylesheet" href="vendor/cropper.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="dot"></span>
-      <h1>垂直摄像头工作室</h1>
+<body data-mode="capture">
+  <!-- 顶栏：只放"不常按"的信息与系统控件（设备、状态、键位提示、窗口控制） -->
+  <header class="topbar" id="topbar">
+    <div class="cmd-left">
+      <span id="camStatus" class="status-chip">未启动</span>
+      <span id="statusText" class="cmd-status">就绪</span>
+      <select id="deviceSelect" title="选择摄像头设备"></select>
+      <button id="btnRefreshDevices" class="btn ghost" title="重新扫描设备（快捷键 R）">刷新</button>
+      <span id="previewState" class="cmd-tag" title="当前物理旋转与镜像状态">旋转 0°</span>
+      <span id="aspectState" class="cmd-tag" title="当前裁剪比例（快捷键 1–6）">比例 自由</span>
     </div>
 
-    <div class="topbar-right">
-      <label class="field">
-        <span>摄像头</span>
-        <select id="deviceSelect" title="选择摄像头设备"></select>
-      </label>
-      <button id="btnRefreshDevices" class="btn ghost" title="重新扫描设备">刷新</button>
-      <span id="camStatus" class="status-chip">未启动</span>
-      <button id="btnSettings" class="btn ghost" title="打开独立设置窗口">设置…</button>
+    <div class="cmd-keys" id="cmdKeys">
+      <span class="keys-capture">空格 拍照 · 1-4 旋转 · M 镜像 · F 截屏 · ? 全部</span>
+      <span class="keys-edit">空格 重拍 · 1-6 比例 · +/- 缩放 · R 旋转 · ? 全部</span>
+    </div>
+
+    <div class="cmd-right">
+      <label class="btn ghost" for="fileInput" data-stat="importImage" title="导入本地图片进行裁剪（快捷键 I）">导入</label>
+      <input id="fileInput" type="file" accept="image/*" hidden />
+      <button id="btnOpenFolder" class="btn ghost" title="打开输出目录">打开</button>
+      <button id="btnSettings" class="btn ghost" title="打开独立设置窗口（Ctrl+O）">设置</button>
+      <button id="btnKeys" class="btn ghost cmd-keys-btn" title="全部快捷键（快捷键 ?）">?</button>
       <div class="window-controls" role="group" aria-label="窗口控制">
         <button id="btnMinimize" class="btn ghost win-btn" title="最小化">－</button>
         <button id="btnMaximize" class="btn ghost win-btn" title="最大化">□</button>
@@ -31,97 +39,50 @@
     </div>
   </header>
 
+  <!-- 面积优先布局：除上下两条 bar 外，整个窗口全是取景/裁剪区 -->
   <main class="panes" id="panes">
     <!-- 左：摄像头实时预览 -->
     <section class="pane" id="previewPane">
-      <button id="btnRailPreview" class="pane-rail" title="展开实时预览" data-stat="railPreview">
+      <button id="btnRailPreview" class="pane-rail" title="展开实时预览（快捷键 V）" data-stat="railPreview">
         <span class="rail-arrow">›</span>
         <span class="rail-text">实时预览</span>
       </button>
-      <h2 class="pane-title">实时预览</h2>
       <div id="previewStage" class="preview-stage">
         <div id="previewRot" class="preview-rot">
           <video id="video" playsinline muted autoplay></video>
         </div>
-        <div id="previewPlaceholder" class="placeholder">点击「刷新」选择摄像头</div>
-      </div>
-
-      <div class="pane-tools">
-        <div class="group" role="group" aria-label="旋转校正">
-          <span class="group-label">物理旋转校正</span>
-          <button class="btn rot" data-rot="0">0°</button>
-          <button class="btn rot" data-rot="90">90°</button>
-          <button class="btn rot" data-rot="180">180°</button>
-          <button class="btn rot" data-rot="270">270°</button>
-        </div>
-
-        <div class="group">
-          <span class="group-label">画面</span>
-          <button id="btnMirror" class="btn">镜像</button>
-          <button id="btnShot" class="btn primary" title="快捷键：空格">拍照</button>
-          <button id="btnScreenShot" class="btn" title="截取鼠标所在显示器（多屏时先把鼠标移到目标屏幕）">屏幕截图</button>
-          <label class="btn" for="fileInput" data-stat="importImage" title="导入本地图片进行裁剪">导入图片</label>
-          <input id="fileInput" type="file" accept="image/*" hidden />
-        </div>
+        <div id="previewPlaceholder" class="placeholder">点击底部「刷新」选择摄像头</div>
       </div>
     </section>
 
     <!-- 右：裁剪工作台 -->
     <section class="pane collapsed" id="editPane">
-      <button id="btnRailEdit" class="pane-rail" title="展开裁剪工作台" data-stat="railEdit">
+      <button id="btnRailEdit" class="pane-rail" title="展开裁剪工作台（快捷键 V）" data-stat="railEdit">
         <span class="rail-text">裁剪 / 缩放 / 旋转</span>
         <span class="rail-arrow">‹</span>
       </button>
-      <div class="pane-heading">
-        <h2 class="pane-title">裁剪 / 缩放 / 旋转</h2>
-        <div id="modeBadge" class="mode-badge select" data-stat="modeBadge" data-tip="点击徽标固定模式（截取/拖动切换）；按住 Ctrl 临时切到另一种模式，松开回到固定模式。拖选区边角控制点可微调大小。">✂ 截取模式</div>
-      </div>
+      <!-- 交互模式徽标：浮在裁剪区右上角，不占布局空间 -->
+      <div id="modeBadge" class="mode-badge select" data-stat="modeBadge" data-tip="点击徽标固定模式（截取/拖动切换）；按住 Ctrl 临时切到另一种模式，松开回到固定模式。快捷键 A 也能切换。">✂ 截取模式</div>
 
       <div id="cropStage" class="crop-stage">
         <img id="cropImage" alt="待裁剪画面" />
         <div id="cropEmpty" class="placeholder">还没有画面，先拍照或截图</div>
       </div>
-
-      <div class="crop-tools">
-        <div class="group">
-          <span class="group-label">选区</span>
-          <button id="btnZoomReset" class="btn ghost" title="复位并适应窗口">复位</button>
-        </div>
-
-        <div class="group">
-          <span class="group-label">缩放</span>
-          <button id="btnZoomOut" class="btn">－</button>
-          <button id="btnZoomIn" class="btn">＋</button>
-        </div>
-
-        <div class="group">
-          <span class="group-label">旋转</span>
-          <button id="btnRotL" class="btn">↺ 90°</button>
-          <button id="btnRotR" class="btn">↻ 90°</button>
-          <button id="btnFlipH" class="btn">水平翻转</button>
-        </div>
-
-        <div class="group">
-          <span class="group-label">比例</span>
-          <select id="aspectSelect">
-            <option value="free">自由</option>
-            <option value="16:9">16:9</option>
-            <option value="4:3">4:3</option>
-            <option value="3:4">3:4</option>
-            <option value="1:1">1:1</option>
-            <option value="original">原图</option>
-          </select>
-          <button id="btnOpenFolder" class="btn ghost" title="打开输出目录">打开</button>
-          <button id="btnSave" class="btn primary" title="快捷键：Ctrl+S">保存裁剪结果</button>
-          <button id="btnRecapture" class="btn">重新拍摄</button>
-        </div>
-      </div>
     </section>
   </main>
 
-  <footer class="statusbar">
-    <span id="statusText">就绪</span>
-    <span id="appInfo" class="muted"></span>
+  <!-- 底部命令栏：只放真正要按的操作按钮，并按当前工作台分组显隐
+     （实时预览只显示前三个，裁剪台只显示后四个） -->
+  <footer class="commandbar" id="commandbar">
+    <div class="group cmd-capture">
+      <button id="btnScreenShot" class="btn ghost" title="截取鼠标所在显示器（快捷键 F）">截屏</button>
+      <button id="btnShot" class="btn primary" title="快捷键：空格">拍照</button>
+    </div>
+
+    <div class="group cmd-edit">
+      <button id="btnSave" class="btn primary" title="快捷键：Ctrl+S">保存</button>
+      <button id="btnRecapture" class="btn" title="清空裁剪区并回到拍照台（快捷键 B）">重拍</button>
+    </div>
   </footer>
 
   <div id="toast" class="toast" hidden></div>
@@ -136,6 +97,54 @@
   <div id="savePreviewLightbox" class="lightbox" hidden title="点击空白处关闭">
     <button id="lightboxClose" class="lightbox-close" title="关闭（Esc）">×</button>
     <img id="savePreviewFull" class="lightbox-img" alt="保存的图片放大预览" />
+  </div>
+
+  <!-- 快捷键面板：按 ? 或点命令栏上的 ? 打开 -->
+  <div id="shortcutSheet" class="sheet" hidden title="点击空白处关闭">
+    <div class="sheet-panel" role="dialog" aria-label="快捷键一览">
+      <div class="sheet-head">
+        <h2>快捷键</h2>
+        <button id="sheetClose" class="btn ghost" title="关闭（Esc）">关闭</button>
+      </div>
+      <div class="sheet-cols">
+        <section>
+          <h3>通用</h3>
+          <table class="kbd-table">
+            <tr><td><span class="kbd">Space</span></td><td>拍照 / 重拍</td></tr>
+            <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">S</span></td><td>保存裁剪结果</td></tr>
+            <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">O</span></td><td>打开设置窗口</td></tr>
+            <tr><td><span class="kbd">Esc</span></td><td>关闭预览 / 本面板</td></tr>
+            <tr><td>按住 <span class="kbd">Ctrl</span></td><td>临时反转截取 / 拖动</td></tr>
+            <tr><td>滚轮</td><td>缩放画面</td></tr>
+            <tr><td><span class="kbd">?</span></td><td>显示 / 隐藏本面板</td></tr>
+          </table>
+        </section>
+        <section>
+          <h3>拍照台</h3>
+          <table class="kbd-table">
+            <tr><td><span class="kbd">1</span>–<span class="kbd">4</span></td><td>物理旋转 0° / 90° / 180° / 270°</td></tr>
+            <tr><td><span class="kbd">M</span></td><td>镜像开关</td></tr>
+            <tr><td><span class="kbd">F</span></td><td>屏幕截图</td></tr>
+            <tr><td><span class="kbd">I</span></td><td>导入本地图片</td></tr>
+            <tr><td><span class="kbd">R</span></td><td>刷新摄像头列表</td></tr>
+            <tr><td><span class="kbd">V</span></td><td>切换 拍照台 / 裁剪台</td></tr>
+          </table>
+        </section>
+        <section>
+          <h3>裁剪台</h3>
+          <table class="kbd-table">
+            <tr><td><span class="kbd">1</span>–<span class="kbd">6</span></td><td>比例 自由 / 16:9 / 4:3 / 3:4 / 1:1 / 原图</td></tr>
+            <tr><td><span class="kbd">+</span> / <span class="kbd">-</span></td><td>放大 / 缩小</td></tr>
+            <tr><td><span class="kbd">0</span></td><td>复位并适应窗口</td></tr>
+            <tr><td><span class="kbd">R</span> / <span class="kbd">Shift</span>+<span class="kbd">R</span></td><td>旋转 ±90°</td></tr>
+            <tr><td><span class="kbd">H</span></td><td>水平翻转</td></tr>
+            <tr><td><span class="kbd">A</span></td><td>切换 截取 / 拖动</td></tr>
+            <tr><td><span class="kbd">B</span></td><td>重拍（回到拍照台）</td></tr>
+          </table>
+        </section>
+      </div>
+      <p class="sheet-foot">数字键在拍照台与裁剪台含义不同（拍照台=旋转，裁剪台=比例），两态互不冲突。</p>
+    </div>
   </div>
 
   <script src="vendor/cropper.min.js"></script>
