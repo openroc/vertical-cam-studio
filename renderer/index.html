@@ -51,7 +51,7 @@
         <div id="previewRot" class="preview-rot">
           <video id="video" playsinline muted autoplay></video>
         </div>
-        <div id="previewPlaceholder" class="placeholder">点击底部「刷新」选择摄像头</div>
+        <div id="previewPlaceholder" class="placeholder">点击顶栏「刷新」选择摄像头</div>
       </div>
     </section>
 
@@ -72,7 +72,7 @@
   </main>
 
   <!-- 底部命令栏：只放真正要按的操作按钮，并按当前工作台分组显隐
-     （实时预览只显示前三个，裁剪台只显示后四个） -->
+     （拍照台 2 个：截屏/拍照；裁剪台 2 个：保存/重拍） -->
   <footer class="commandbar" id="commandbar">
     <div class="group cmd-capture">
       <button id="btnScreenShot" class="btn ghost" title="截取鼠标所在显示器（快捷键 F）">截屏</button>
@@ -110,7 +110,7 @@
         <section>
           <h3>通用</h3>
           <table class="kbd-table">
-            <tr><td><span class="kbd">Space</span></td><td>拍照 / 重拍</td></tr>
+            <tr><td><span class="kbd">Space</span></td><td>拍照 / 重拍（拍照台拍照，裁剪台重拍）</td></tr>
             <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">S</span></td><td>保存裁剪结果</td></tr>
             <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">O</span></td><td>打开设置窗口</td></tr>
             <tr><td><span class="kbd">Esc</span></td><td>关闭预览 / 本面板</td></tr>

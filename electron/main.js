@@ -174,10 +174,15 @@ const probes = require('./dev/probes.js').createProbes({
 /* 窗口                                                                */
 /* ------------------------------------------------------------------ */
 
-/** 把主窗口的最大化状态广播给渲染层，同步自定义窗口按钮图标 */
-function notifyWindowState() {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('window:state-changed', { maximized: mainWindow.isMaximized() });
+/**
+ * 把某个窗口的最大化状态广播给**它自己的**渲染层，同步自定义窗口按钮图标。
+ * 必须按窗口分别发送：如果统一广播给所有窗口，设置窗口会跟着主窗口的状态变，
+ * 出现「设置窗口没最大化、按钮却显示成已最大化」的错位。
+ */
+function notifyWindowState(win) {
+  const target = win || mainWindow;
+  if (target && !target.isDestroyed()) {
+    target.webContents.send('window:state-changed', { maximized: target.isMaximized() });
   }
 }
 
@@ -211,9 +216,9 @@ function createWindow() {
     IS_DEV_TOOLS ? { query: { vcsdev: '1' } } : {}
   );
 
-  // 双击顶栏等路径也会改变最大化状态，统一广播给渲染层
-  mainWindow.on('maximize', notifyWindowState);
-  mainWindow.on('unmaximize', notifyWindowState);
+  // 双击顶栏、Win+↑、贴边分屏等路径都会改变最大化状态，统一广播给渲染层
+  mainWindow.on('maximize', () => notifyWindowState(mainWindow));
+  mainWindow.on('unmaximize', () => notifyWindowState(mainWindow));
 
   // 把渲染层日志转发到主进程 stdout，便于 --smoke 自检时排查
   mainWindow.webContents.on('console-message', (_e, level, message, line, sourceId) => {
@@ -281,6 +286,10 @@ function createWindow() {
 /** 打开（或聚焦）独立的设置窗口；设置页与主界面通过 settings:changed 广播保持一致 */
 function openSettingsWindow() {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
+    // 设置窗口是主窗口的子窗口：Windows 上子窗口没有任务栏按钮，
+    // 最小化后 focus() 不会把它还原，设置页会再也打不开，
+    // 所以这里必须先 restore() 再 focus()。
+    if (settingsWindow.isMinimized()) settingsWindow.restore();
     settingsWindow.focus();
     return { ok: true, created: false };
   }
@@ -312,6 +321,8 @@ function openSettingsWindow() {
     path.join(__dirname, '..', 'renderer', 'settings.html'),
     IS_DEV_TOOLS ? { query: { vcsdev: '1' } } : {}
   );
+  settingsWindow.on('maximize', () => notifyWindowState(settingsWindow));
+  settingsWindow.on('unmaximize', () => notifyWindowState(settingsWindow));
   settingsWindow.on('closed', () => {
     settingsWindow = null;
   });
@@ -408,23 +419,27 @@ ipcMain.handle('settings:get', () => settings);
 ipcMain.handle('settings:open', () => openSettingsWindow());
 
 /* 自定义标题栏的窗口控制：作用对象是"发起这次 IPC 的那个窗口"，
-   这样主窗口与无边框的设置窗口都能用同一套按钮，不会误关别的窗口。 */
+   这样主窗口与无边框的设置窗口都能用同一套按钮，不会误关别的窗口。
+   找不到发起方窗口时直接返回 null —— 绝不能回落到主窗口，
+   否则设置窗口销毁瞬间的残留指令会把主窗口误关/误最小化。 */
 function senderWindow(e) {
   const win = BrowserWindow.fromWebContents(e.sender);
   if (win && !win.isDestroyed()) return win;
-  return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+  return null;
 }
 
 ipcMain.handle('window:state', (e) => {
   const win = senderWindow(e);
+  if (!win) return { ok: false, maximized: false };
   return {
     ok: true,
-    maximized: !!(win && win.isMaximized())
+    maximized: win.isMaximized()
   };
 });
 ipcMain.handle('window:minimize', (e) => {
   const win = senderWindow(e);
-  if (win) win.minimize();
+  if (!win) return { ok: false };
+  win.minimize();
   return { ok: true };
 });
 ipcMain.handle('window:toggleMaximize', (e) => {
@@ -436,7 +451,8 @@ ipcMain.handle('window:toggleMaximize', (e) => {
 });
 ipcMain.handle('window:close', (e) => {
   const win = senderWindow(e);
-  if (win) win.close();
+  if (!win) return { ok: false };
+  win.close();
   return { ok: true };
 });
 

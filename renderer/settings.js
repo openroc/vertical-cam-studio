@@ -162,9 +162,8 @@ function bindEvents() {
   $('#btnSettingsMinimize').addEventListener('click', () => api.minimizeWindow());
   $('#btnSettingsMaximize').addEventListener('click', () => {
     api.toggleMaximize().then((res) => {
-      if (res && typeof res.maximized === 'boolean') {
-        $('#btnSettingsMaximize').textContent = res.maximized ? '❐' : '□';
-        $('#btnSettingsMaximize').title = res.maximized ? '还原' : '最大化';
+      if (res && res.ok !== false && typeof res.maximized === 'boolean') {
+        updateSettingsMaximizeButton(res.maximized);
       }
     });
   });
@@ -172,9 +171,8 @@ function bindEvents() {
   document.querySelector('.settings-topbar').addEventListener('dblclick', (e) => {
     if (e.target.closest('button, select, label, input')) return;
     api.toggleMaximize().then((res) => {
-      if (res && typeof res.maximized === 'boolean') {
-        $('#btnSettingsMaximize').textContent = res.maximized ? '❐' : '□';
-        $('#btnSettingsMaximize').title = res.maximized ? '还原' : '最大化';
+      if (res && res.ok !== false && typeof res.maximized === 'boolean') {
+        updateSettingsMaximizeButton(res.maximized);
       }
     });
   });
@@ -191,6 +189,17 @@ function bindEvents() {
   });
 }
 
+/**
+ * 自定义标题栏的最大化按钮：在最大化/还原之间切换图标与提示。
+ * 点击、双击标题栏、主进程广播的窗口状态三处共用同一个入口，避免图标与真实状态不一致。
+ */
+function updateSettingsMaximizeButton(maximized) {
+  const btn = $('#btnSettingsMaximize');
+  if (!btn) return;
+  btn.textContent = maximized ? '❐' : '□';
+  btn.title = maximized ? '还原' : '最大化';
+}
+
 /** 平台代号 → 人类可读名称 */
 const PLATFORM_LABELS = {
   win32: 'Windows',
@@ -200,13 +209,21 @@ const PLATFORM_LABELS = {
 
 /** 把应用版本、平台、运行时信息填进「关于」卡片（原本在主界面顶栏） */
 function fillAboutInfo(info) {
-  if (!info) return;
   const versionEl = $('#appVersion');
   const platformEl = $('#appPlatform');
   const runtimeEl = $('#appRuntime');
+  if (!info) {
+    // 拿不到信息时也要显式写失败态，不能留空让用户以为这里没有内容
+    if (versionEl) versionEl.textContent = '（读取失败）';
+    if (platformEl) platformEl.textContent = '（读取失败）';
+    if (runtimeEl) runtimeEl.textContent = '（读取失败）';
+    return;
+  }
+  const versionText = info.version ? `v${info.version}` : '（未知）';
   if (versionEl) {
-    versionEl.textContent = info.version ? `v${info.version}` : '（未知）';
-    versionEl.title = info.name ? `${info.name} v${info.version}` : '';
+    versionEl.textContent = versionText;
+    // title 用与正文一致的版本串，避免出现 "vundefined"
+    versionEl.title = info.name ? `${info.name} ${versionText}` : versionText;
   }
   if (platformEl) {
     const label = PLATFORM_LABELS[info.platform] || info.platform || '（未知）';
@@ -226,7 +243,9 @@ function fillAboutInfo(info) {
 async function init() {
   try {
     const info = await api.appInfo();
-    if (info && info.userData) $('#configDir').textContent = info.userData;
+    // userData 缺失时也写失败态，避免配置目录一栏留空
+    const dirEl = $('#configDir');
+    if (dirEl) dirEl.textContent = info && info.userData ? info.userData : '（读取失败）';
     fillAboutInfo(info);
   } catch (err) {
     $('#configDir').textContent = '（读取失败）';
@@ -253,6 +272,22 @@ async function init() {
     }
     settings = Object.assign({}, next);
     if (changed.length) fillControls(changed, true);
+  });
+
+  // 启动时先反映设置窗口的真实最大化状态（上次最大化退出等）
+  api.getWindowState()
+    .then((state) => {
+      if (state && state.ok !== false && typeof state.maximized === 'boolean') {
+        updateSettingsMaximizeButton(state.maximized);
+      }
+    })
+    .catch(() => {});
+
+  // 主进程按窗口分别广播状态：这里只关心设置窗口自己的最大化状态
+  api.onWindowStateChanged((state) => {
+    if (state && typeof state.maximized === 'boolean') {
+      updateSettingsMaximizeButton(state.maximized);
+    }
   });
 
   bindEvents();

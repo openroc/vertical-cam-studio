@@ -1324,6 +1324,7 @@ async function runSmokeTest() {
     fs.writeFileSync(shotPath, img.toPNG());
 
     // 回归探针：独立设置窗口能打开，控件齐全，且被拒绝的值会从控件回滚
+    const expectedVersion = 'v' + app.getVersion();
     const settingsWindowProbe = await (async () => {
       try {
         const opened = await getMainWindow().webContents.executeJavaScript(`window.api.openSettings()`);
@@ -1345,20 +1346,55 @@ async function runSmokeTest() {
           for (let i = 0; i < 30 && input.value === bad; i += 1) {
             await new Promise((r) => setTimeout(r, 100));
           }
+          const versionEl = document.querySelector('#appVersion');
+          const runtimeEl = document.querySelector('#appRuntime');
+          const platformEl = document.querySelector('#appPlatform');
+          // 「关于」卡片：含 #appVersion 的那张 .settings-card
+          const aboutCard = versionEl ? versionEl.closest('.settings-card') : null;
           return {
             ok: true,
             cards: document.querySelectorAll('.settings-card').length,
             configDir: document.querySelector('#configDir') ? document.querySelector('#configDir').textContent : '',
             outputDir: document.querySelector('#outputDir') ? document.querySelector('#outputDir').textContent : '',
-            appVersion: document.querySelector('#appVersion') ? document.querySelector('#appVersion').textContent : '',
-            appPlatform: document.querySelector('#appPlatform') ? document.querySelector('#appPlatform').textContent : '',
+            appVersion: versionEl ? versionEl.textContent : '',
+            appVersionTitle: versionEl ? versionEl.title : '',
+            appPlatform: platformEl ? platformEl.textContent : '',
+            appRuntime: runtimeEl ? runtimeEl.textContent : '',
+            hasAboutCard: !!aboutCard,
+            aboutCardTitle: aboutCard ? (aboutCard.querySelector('h2') || {}).textContent || '' : '',
             hasPickFolder: !!document.querySelector('#btnPickFolder'),
+            // 无边框设置窗口的三个自定义控制按钮
+            hasWindowButtons: ['btnSettingsMinimize', 'btnSettingsMaximize', 'btnCloseSettings']
+              .every((id) => !!document.getElementById(id)),
             rolledBack: input.value === before,
             notBad: input.value !== bad
           };
         })()`);
+
+        // 回归探针：窗口控制必须按「发起 IPC 的窗口」路由。
+        // 设置窗口点最小化 → 只能最小化设置窗口自己，主窗口必须不受影响。
+        let routing = { ok: false, reason: '未执行' };
+        try {
+          const mainBefore = getMainWindow().isMinimized();
+          await win.webContents.executeJavaScript(`window.api.minimizeWindow()`);
+          await new Promise((r) => setTimeout(r, 600));
+          const settingsMinimized = win.isMinimized();
+          const mainMinimized = getMainWindow().isMinimized();
+          win.restore();
+          await new Promise((r) => setTimeout(r, 400));
+          routing = {
+            ok: true,
+            mainBefore,
+            settingsMinimized,
+            mainMinimized,
+            restored: !win.isMinimized()
+          };
+        } catch (err) {
+          routing = { ok: false, reason: err.message };
+        }
+
         win.close();
-        return result;
+        return Object.assign({}, result, { routing });
       } catch (err) {
         return { ok: false, reason: err.message };
       }
@@ -1367,11 +1403,22 @@ async function runSmokeTest() {
       && settingsWindowProbe.cards === 7
       && (settingsWindowProbe.configDir || '').length > 3
       && settingsWindowProbe.configDir !== '（读取中…）' && settingsWindowProbe.configDir !== '（读取失败）'
-      && (settingsWindowProbe.appVersion || '').startsWith('v')
+      // 版本号必须与 package.json 精确一致，不能只看 startsWith('v')
+      && settingsWindowProbe.appVersion === expectedVersion
+      && !(settingsWindowProbe.appVersionTitle || '').includes('undefined')
+      // 运行时信息里必须能看到 Electron
+      && (settingsWindowProbe.appRuntime || '').includes('Electron')
+      && settingsWindowProbe.hasAboutCard
       && (settingsWindowProbe.appPlatform || '').length > 1
       && settingsWindowProbe.hasPickFolder
+      && settingsWindowProbe.hasWindowButtons
       && (settingsWindowProbe.outputDir || '').length > 1
-      && settingsWindowProbe.rolledBack && settingsWindowProbe.notBad);
+      && settingsWindowProbe.rolledBack && settingsWindowProbe.notBad
+      // 窗口控制按发起窗口路由
+      && settingsWindowProbe.routing && settingsWindowProbe.routing.ok
+      && settingsWindowProbe.routing.settingsMinimized === true
+      && settingsWindowProbe.routing.mainMinimized === false
+      && settingsWindowProbe.routing.restored === true);
     console.log('[smoke] 设置窗口结果:', JSON.stringify(settingsWindowProbe));
 
     // 回归探针：输出目录控件已迁走；「导入」「打开」上移到顶栏（设置左侧），
@@ -1480,6 +1527,55 @@ async function runSmokeTest() {
       && workspaceProbe.afterRail.cropImgDisplay === 'none');
     console.log('[smoke] 工作区切换结果:', JSON.stringify({ initial: probe.workspace, ...workspaceProbe, workspaceOk }));
 
+    // 回归探针：比例标签必须与裁剪器的真实比例一致。
+    // 旧实现里新图一律以 NaN（自由比例）建裁剪器，导致顶栏显示「比例 16:9」
+    // 但选区其实是自由比例 —— 标签与选区不一致，导出的图也不符预期。
+    const aspectProbe = await getMainWindow().webContents.executeJavaScript(`(async () => {
+      const c = document.createElement('canvas');
+      c.width = 400; c.height = 300;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 400, 300);
+      ctx.fillStyle = '#101010'; ctx.fillRect(40, 40, 120, 90);
+      const url = c.toDataURL('image/png');
+
+      const round = (v) => (typeof v === 'number' && isFinite(v) ? Math.round(v * 10000) / 10000 : null);
+
+      // 1) 先选 16:9，再换新图 —— 新图必须沿用 16:9
+      window.__wb.setAspect('16:9');
+      await window.__wb.loadImageIntoCropper(url);
+      await new Promise((r) => setTimeout(r, 150));
+      const after169 = window.__wb.getAspectState();
+
+      // 2) 选「原图」—— 比例应等于图片自身宽高比
+      window.__wb.setAspect('original');
+      await new Promise((r) => setTimeout(r, 150));
+      const afterOriginal = window.__wb.getAspectState();
+
+      // 3) 选「自由」—— 比例应为 NaN（不约束），标签回到「比例 自由」
+      window.__wb.setAspect('free');
+      await new Promise((r) => setTimeout(r, 150));
+      const afterFree = window.__wb.getAspectState();
+
+      return {
+        label169: after169.label,
+        ratio169: round(after169.cropperRatio),
+        labelOriginal: afterOriginal.label,
+        ratioOriginal: round(afterOriginal.cropperRatio),
+        labelFree: afterFree.label,
+        ratioFree: round(afterFree.cropperRatio),
+        expected169: round(16 / 9),
+        expectedOriginal: round(400 / 300)
+      };
+    })()`);
+    const aspectOk = !!(aspectProbe
+      && aspectProbe.label169 === '比例 16:9'
+      && aspectProbe.ratio169 !== null && Math.abs(aspectProbe.ratio169 - aspectProbe.expected169) < 0.0001
+      && aspectProbe.labelOriginal === '比例 原图'
+      && aspectProbe.ratioOriginal !== null && Math.abs(aspectProbe.ratioOriginal - aspectProbe.expectedOriginal) < 0.0001
+      && aspectProbe.labelFree === '比例 自由'
+      && aspectProbe.ratioFree === null);
+    console.log('[smoke] 比例一致性结果:', JSON.stringify({ ...aspectProbe, aspectOk }));
+
     const report = {
       probe,
       saveResult,
@@ -1511,6 +1607,8 @@ async function runSmokeTest() {
       windowControlsOk,
       workspaceProbe,
       workspaceOk,
+      aspectProbe,
+      aspectOk,
       usageProbe,
       usageFilesOk,
       usageOk,
@@ -1521,11 +1619,12 @@ async function runSmokeTest() {
     console.log('[smoke] 报告已写入:', path.join(outDir, 'report.json'));
 
     const allOk = probe.cropperLoaded && fileOk && previewOk && panOk && selectOk && panSelectOk && modeToggleOk && whiteboardOk
-      && reloadOk && settingsOk && rejectOk && usageOk && settingsWindowOk && outputLayoutOk && windowControlsOk && workspaceOk;
+      && reloadOk && settingsOk && rejectOk && usageOk && settingsWindowOk && outputLayoutOk && windowControlsOk && workspaceOk
+      && aspectOk;
     console.log('[smoke] 汇总:', JSON.stringify({
       cropperLoaded: probe.cropperLoaded,
       fileOk, previewOk, panOk, selectOk, panSelectOk, modeToggleOk, whiteboardOk, reloadOk, settingsOk, rejectOk, usageOk,
-      settingsWindowOk, outputLayoutOk, windowControlsOk, workspaceOk, allOk
+      settingsWindowOk, outputLayoutOk, windowControlsOk, workspaceOk, aspectOk, allOk
     }));
     app.exit(allOk ? 0 : 2);
   } catch (err) {

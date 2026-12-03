@@ -509,12 +509,33 @@ function assertCropperCompat(cropper) {
 }
 
 /**
+ * 把比例档位换算成 cropperjs 的 aspectRatio 数值。
+ * 'free' → NaN（不约束）；'original' → 新图自身的宽高比；'16:9' 等 → 数值比。
+ */
+function aspectRatioFor(value, img) {
+  if (!value || value === 'free') return NaN;
+  if (value === 'original') {
+    const w = (img && img.naturalWidth) || 1;
+    const h = (img && img.naturalHeight) || 1;
+    return w / h;
+  }
+  const parts = String(value).split(':').map(Number);
+  const a = parts[0];
+  const b = parts[1];
+  if (!a || !b) return NaN;
+  return a / b;
+}
+
+/**
  * 把一张图片载入裁剪器。
  *
  * 关键点：给 img.src 赋一个与当前完全相同的字符串时，浏览器**不会**重新
  * 触发 load 事件。摄像头静止时连续拍照得到的是逐字节相同的 dataURL，
  * 于是 onload 永不执行、cropper 永远不会被创建，表现为「拍第二张就没法裁剪」。
  * 所以赋值前必须先清掉旧 src。
+ *
+ * @param {string} dataUrl 图片数据
+ * @param {number} [aspectHint] 显式指定比例；不传或非有限值时沿用当前比例档位
  */
 function loadImageIntoCropper(dataUrl, aspectHint) {
   destroyCropper();
@@ -549,11 +570,15 @@ function loadImageIntoCropper(dataUrl, aspectHint) {
       state.hasImage = true;
 
       let instance = null;
+      // 新图沿用当前比例档位，保证顶栏「比例 xxx」标签与真实选区一致。
+      // 'original' 依赖图片自身尺寸，必须等 onload 后（此刻 naturalWidth 已知）。
+      const useHint = typeof aspectHint === 'number' && isFinite(aspectHint) && aspectHint > 0;
+      const ratio = useHint ? aspectHint : aspectRatioFor(currentAspect, cropImage);
       try {
         instance = new Cropper(cropImage, {
           viewMode: 1,
           dragMode: 'crop',
-          aspectRatio: aspectHint || NaN,
+          aspectRatio: ratio,
           autoCropArea: 0.46, // 初始选区 = 图像尺寸的 46%（原 92% 的一半）
           responsive: true,
           background: false,
@@ -608,18 +633,7 @@ function setAspect(value) {
   currentAspect = value;
   syncAspectState();
   if (!state.cropper) return;
-  if (value === 'original') {
-    const w = cropImage.naturalWidth || 1;
-    const h = cropImage.naturalHeight || 1;
-    state.cropper.setAspectRatio(w / h);
-    return;
-  }
-  if (value === 'free') {
-    state.cropper.setAspectRatio(NaN);
-    return;
-  }
-  const [a, b] = value.split(':').map(Number);
-  state.cropper.setAspectRatio(a / b);
+  state.cropper.setAspectRatio(aspectRatioFor(value, cropImage));
 }
 
 /* ------------------------------------------------------------------ */
@@ -1395,7 +1409,7 @@ function bindEvents() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      loadImageIntoCropper(reader.result, NaN)
+      loadImageIntoCropper(reader.result)
         .then(() => setFooter(`已导入 ${file.name}`))
         .catch((err) => toast(`导入失败：${err.message}`, 'err'));
     };
@@ -1426,7 +1440,8 @@ function bindEvents() {
   $('#btnMinimize').addEventListener('click', () => api.minimizeWindow());
   $('#btnMaximize').addEventListener('click', () => {
     api.toggleMaximize().then((res) => {
-      if (res && typeof res.maximized === 'boolean') updateMaximizeButton(res.maximized);
+      // 主进程找不到发起窗口时会返回 {ok:false}，此时不能把图标改成"未最大化"
+      if (res && res.ok !== false && typeof res.maximized === 'boolean') updateMaximizeButton(res.maximized);
     });
   });
   $('#btnClose').addEventListener('click', () => api.closeWindow());
@@ -1434,7 +1449,7 @@ function bindEvents() {
   document.querySelector('.topbar').addEventListener('dblclick', (e) => {
     if (e.target.closest('button, select, label')) return;
     api.toggleMaximize().then((res) => {
-      if (res && typeof res.maximized === 'boolean') updateMaximizeButton(res.maximized);
+      if (res && res.ok !== false && typeof res.maximized === 'boolean') updateMaximizeButton(res.maximized);
     });
   });
 
@@ -1465,8 +1480,15 @@ function bindEvents() {
       const active = document.activeElement;
       if (active && active.tagName === 'BUTTON') return;
       e.preventDefault();
-      if (api.trackButton) api.trackButton('btnShot'); // 快捷键与按钮合并统计
-      doCapture();
+      // 空格在工作台之间切换含义：拍照台 = 拍照，裁剪台 = 重拍。
+      // 裁剪台必须分流——否则按空格会重新拍一张照片，静默顶掉当前裁剪选区。
+      if (state.workspaceMode === 'edit') {
+        if (api.trackButton) api.trackButton('btnRecapture'); // 快捷键与按钮合并统计
+        recapture();
+      } else {
+        if (api.trackButton) api.trackButton('btnShot'); // 快捷键与按钮合并统计
+        doCapture();
+      }
       return;
     }
 
@@ -1582,7 +1604,7 @@ async function doCapture() {
   try {
     const canvas = captureCanvas();
     const dataUrl = canvas.toDataURL('image/png');
-    await loadImageIntoCropper(dataUrl, NaN);
+    await loadImageIntoCropper(dataUrl);
     setFooter(`已拍摄 ${canvas.width}×${canvas.height}`);
 
     if (state.settings.autoSaveAfterCapture) {
@@ -1600,7 +1622,7 @@ async function doScreenCapture() {
       toast(res && res.error ? res.error : '屏幕截图失败', 'err');
       return;
     }
-    await loadImageIntoCropper(res.dataUrl, NaN);
+    await loadImageIntoCropper(res.dataUrl);
     setFooter(`已截取屏幕：${res.name}`);
     if (res.matched === false) {
       toast(`已截取「${res.name}」，但未能精确匹配鼠标所在屏幕，请核对截图内容`, 'err');
@@ -1652,7 +1674,12 @@ async function init() {
 
   // 自定义标题栏启动时要反映真实窗口状态（上次最大化退出等）
   api.getWindowState()
-    .then((state) => state && updateMaximizeButton(!!state.maximized))
+    .then((state) => {
+      // 主进程找不到发起窗口时返回 {ok:false}，此时不要动图标
+      if (state && state.ok !== false && typeof state.maximized === 'boolean') {
+        updateMaximizeButton(state.maximized);
+      }
+    })
     .catch(() => {});
 
   const saved = await api.getSettings();
@@ -1719,6 +1746,13 @@ if (new URLSearchParams(location.search).has('vcsdev')) {
     /** 工作区形态：capture | edit（供布局探针验证） */
     setWorkspaceMode,
     getWorkspaceMode: () => state.workspaceMode,
+    /** 裁剪比例：档位值 + 顶栏标签 + 裁剪器真实比例（供比例一致性探针验证） */
+    setAspect,
+    getAspectState: () => ({
+      value: currentAspect,
+      label: $('#aspectState') ? $('#aspectState').textContent : '',
+      cropperRatio: state.cropper ? state.cropper.options.aspectRatio : null
+    }),
     /** 固定交互模式：select | pan（供模式复位探针验证徽标与实际状态一致） */
     getInteractionMode: () => state.interactionMode,
     /** 保存预览探针：显示/隐藏与状态查询（durationMs 可缩短以加速自动消失验证） */
